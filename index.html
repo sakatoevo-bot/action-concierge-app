@@ -1,249 +1,604 @@
-<script>
-const TTS_DEFAULTS = {
-  engine: "gemini", // "gemini" | "browser"
-  model: "gemini-3.8-flash-lite-tts",
-  voice: "Kore", // 必要に応じて "Aoede" 等に変更
-  style: "27歳の明るく親しみやすい女性パートナーのように、ハキハキと自然な口調で読み上げてください。",
-  geminiApiKey: "",
-  browserVoiceName: "",
-  pitch: 1.05,
-  rate: 1.0
-};
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>あかりコンシェルジュ｜アクション管理</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --accent: #16a34a;
+      --accent-soft: #dcfce7;
+      --border: #e5e7eb;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 17px; }
+    .container { max-width: 860px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.small { padding: 4px 8px; font-size: 12px; }
+    textarea, input, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    .briefing-box {
+      background: var(--accent-soft);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: 15px;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tabs button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .task-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .task-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+      margin-right: 4px;
+    }
+    .subtasks { margin-top: 8px; padding-left: 20px; display: grid; gap: 4px; }
+    .subtask { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+    .done { text-decoration: line-through; color: var(--muted); }
+    .draft-card { border: 1px dashed var(--warn); background: #fffbeb; border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.45);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 12px; max-width: 560px; width: 100%; padding: 20px; display: grid; gap: 12px; max-height: 90vh; overflow: auto; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .status-msg { font-size: 13px; color: var(--muted); min-height: 18px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>あかりコンシェルジュ</h1>
+    <div class="row">
+      <button id="openSettingsBtn">設定・音声</button>
+    </div>
+  </header>
 
-function loadTtsSettings() {
-  try {
-    return { ...TTS_DEFAULTS, ...JSON.parse(localStorage.getItem("akari_tts_settings") || "{}") };
-  } catch {
-    return { ...TTS_DEFAULTS };
-  }
-}
+  <main class="container">
+    <section class="card">
+      <div class="briefing-box" id="briefingText">読み込み中...</div>
+      <div class="row">
+        <button class="primary" id="playBriefingBtn">おはよう（音声再生）</button>
+        <button id="refreshBriefingBtn">ブリーフィング更新</button>
+        <span class="status-msg" id="ttsStatus"></span>
+      </div>
+    </section>
 
-function normalizeForSpeech(text) {
-  return text
-    .replace(/(\d{4})-(\d{1,2})-(\d{1,2})/g, (_, _y, m, d) => `${Number(m)}月${Number(d)}日`)
-    .replace(/[【】\[\]（）()]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+    <section class="card">
+      <h2 style="margin:0 0 8px;font-size:16px;">なんでもインボックス（音声・テキスト）</h2>
+      <textarea id="rawInput" placeholder="例：そろそろカインズでトマトの鉢を買わなきゃ。1週間後にトマトを植えるから、苗を水につけて活力液につけてマルチに穴あけて支柱を立てる。教訓：支柱は斜めに差すと強い。"></textarea>
+      <div class="row" style="margin-top:8px;">
+        <button id="voiceInputBtn">音声入力</button>
+        <button id="sampleBtn">サンプル音声を入れる</button>
+        <button class="primary" id="parseBtn">AIで整理する</button>
+      </div>
+      <div id="draftArea" style="margin-top:12px;"></div>
+    </section>
 
-async function fetchGeminiTtsWav(text, settings) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(settings.model)}:generateContent?key=${encodeURIComponent(settings.geminiApiKey)}`;
+    <section class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <h2 style="margin:0;font-size:16px;">アクション一覧</h2>
+        <span class="muted" id="progressSummary"></span>
+      </div>
+      <div class="tabs" id="locationTabs"></div>
+      <div id="taskList"></div>
+    </section>
+  </main>
 
-  const body = {
-    contents: [
-      {
-        parts: [
-          {
-            text,
-            speech_metadata: {
-              style: settings.style
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h2 style="margin:0;font-size:17px;">設定・音声（あかり）</h2>
+      <label>音声エンジン
+        <select id="ttsEngine">
+          <option value="gemini">Gemini API（無料枠TTS・推奨）</option>
+          <option value="browser">ブラウザ標準音声（フォールバック）</option>
+        </select>
+      </label>
+      <label>Gemini API キー（この端末の localStorage のみに保存）
+        <input type="password" id="geminiApiKey" placeholder="AIza..." />
+      </label>
+      <label>TTSモデル
+        <select id="ttsModel">
+          <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts</option>
+          <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts</option>
+        </select>
+      </label>
+      <label>ボイス名
+        <input type="text" id="ttsVoice" value="Kore" />
+      </label>
+      <label>話し方スタイル指示
+        <input type="text" id="ttsStyle" />
+      </label>
+      <label>ブラウザ音声（フォールバック用）
+        <select id="browserVoice"></select>
+      </label>
+      <div class="row">
+        <label style="flex:1;">速度 <input type="range" id="ttsRate" min="0.7" max="1.3" step="0.05" value="1.0" /></label>
+        <label style="flex:1;">高さ <input type="range" id="ttsPitch" min="0.8" max="1.3" step="0.05" value="1.05" /></label>
+      </div>
+      <label>マニュアル作成アプリ連携 Webhook URL（任意）
+        <input type="url" id="manualWebhookUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+      </label>
+      <div class="row" style="justify-content:space-between;">
+        <button id="testTtsBtn">テスト再生</button>
+        <div class="row">
+          <button id="closeSettingsBtn">閉じる</button>
+          <button class="primary" id="saveSettingsBtn">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      tasks: "akari_tasks_v1",
+      settings: "akari_tts_settings_v1"
+    };
+
+    const DEFAULT_SETTINGS = {
+      engine: "gemini",
+      geminiApiKey: "",
+      model: "gemini-3.8-flash-lite-tts",
+      voice: "Kore",
+      style: "27歳の明るく親しみやすい女性パートナーのように、ハキハキと自然な口調で読み上げてください。",
+      browserVoiceName: "",
+      rate: 1.0,
+      pitch: 1.05,
+      manualWebhookUrl: ""
+    };
+
+    let state = {
+      tasks: [],
+      drafts: [],
+      activeLocation: "すべて",
+      settings: { ...DEFAULT_SETTINGS }
+    };
+
+    let currentAudioUrl = null;
+
+    function loadState() {
+      try {
+        state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || "{}") };
+      } catch {}
+      try {
+        const savedTasks = JSON.parse(localStorage.getItem(STORAGE_KEYS.tasks) || "null");
+        if (Array.isArray(savedTasks)) {
+          state.tasks = savedTasks;
+        } else {
+          state.tasks = [
+            {
+              id: "ACT-1",
+              type: "買い物",
+              category: "ホームセンター",
+              location: "カインズ",
+              dueDate: todayOffset(0),
+              title: "トマトの鉢を買う",
+              done: false,
+              subtasks: []
+            },
+            {
+              id: "ACT-2",
+              type: "アクション",
+              category: "農業系",
+              location: "畑",
+              dueDate: todayOffset(7),
+              title: "トマトを植える",
+              done: false,
+              subtasks: [
+                { id: "SUB-1", title: "苗をしっかり水につける", done: false },
+                { id: "SUB-2", title: "活力液につける", done: false },
+                { id: "SUB-3", title: "マルチに穴を開ける", done: false },
+                { id: "SUB-4", title: "支柱を立てる", done: false }
+              ]
             }
-          }
-        ]
+          ];
+          saveTasks();
+        }
+      } catch {
+        state.tasks = [];
       }
-    ],
-    generationConfig: {
-      responseModalities: ["AUDIO"],
-      speechConfig: {
-        voiceConfig: {
-          voice: settings.voice
+    }
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(state.tasks));
+    }
+
+    function saveSettings() {
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+    }
+
+    function todayOffset(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function normalizeForSpeech(text) {
+      return text
+        .replace(/(\d{4})-(\d{1,2})-(\d{1,2})/g, (_, _y, m, d) => `${Number(m)}月${Number(d)}日`)
+        .replace(/[【】\[\]（）()]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function buildBriefingText() {
+      const pending = state.tasks.filter(t => !t.done);
+      if (!pending.length) return "おはようございます。未完了のアクションはありません。今日も無理なくいきましょう。";
+      const buy = pending.find(t => t.type === "買い物");
+      const upcoming = pending.find(t => t.type !== "買い物");
+      const parts = ["おはようございます。今日の予定をお知らせしますね。"];
+      if (buy) parts.push(`そろそろ${buy.location || "お店"}で、${buy.title}したほうがいいみたいです。`);
+      if (upcoming) parts.push(`${upcoming.dueDate}頃に「${upcoming.title}」があるので、準備も確認しておきましょう。`);
+      return parts.join(" ");
+    }
+
+    async function fetchGeminiTtsWav(text, settings) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(settings.model)}:generateContent?key=${encodeURIComponent(settings.geminiApiKey)}`;
+      const body = {
+        contents: [{ parts: [{ text, speech_metadata: { style: settings.style } }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: { voiceConfig: { voice: settings.voice } }
+        }
+      };
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+      if (!part) throw new Error("inlineDataなし");
+      const bin = atob(part.inlineData.data);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: part.inlineData.mimeType || "audio/wav" });
+    }
+
+    function speakBrowser(text, settings) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ja-JP";
+      u.rate = Number(settings.rate) || 1.0;
+      u.pitch = Number(settings.pitch) || 1.05;
+      const voices = window.speechSynthesis.getVoices();
+      const chosen = voices.find(v => v.name === settings.browserVoiceName) || voices.find(v => v.lang.startsWith("ja"));
+      if (chosen) u.voice = chosen;
+      window.speechSynthesis.speak(u);
+    }
+
+    async function speakAkari(rawText) {
+      const statusEl = document.getElementById("ttsStatus");
+      const text = normalizeForSpeech(rawText);
+      const s = state.settings;
+      if (!text) return;
+
+      if (s.engine === "gemini" && s.geminiApiKey) {
+        const cacheKey = `tts_cache:${s.model}:${s.voice}:${text}`;
+        try {
+          statusEl.textContent = "Gemini音声を生成中...";
+          let dataUrl = sessionStorage.getItem(cacheKey);
+          if (!dataUrl) {
+            const blob = await fetchGeminiTtsWav(text, s);
+            dataUrl = await new Promise((resolve, reject) => {
+              const r = new FileReader();
+              r.onload = () => resolve(r.result);
+              r.onerror = reject;
+              r.readAsDataURL(blob);
+            });
+            try { sessionStorage.setItem(cacheKey, dataUrl); } catch {}
+          }
+          if (currentAudioUrl && currentAudioUrl.startsWith("blob:")) URL.revokeObjectURL(currentAudioUrl);
+          currentAudioUrl = dataUrl;
+          const audio = new Audio(dataUrl);
+          await audio.play();
+          statusEl.textContent = "Gemini TTSで再生中";
+          return;
+        } catch (err) {
+          console.warn("Gemini TTS fallback:", err);
+          statusEl.textContent = "Gemini失敗 → ブラウザ音声";
+        }
+      } else {
+        statusEl.textContent = "ブラウザ音声で再生";
+      }
+      speakBrowser(text, s);
+    }
+
+    function parseDraftsFromText(raw) {
+      const drafts = [];
+      const lines = raw.split(/[。\n]+/).map(s => s.trim()).filter(Boolean);
+      const subKeywords = ["水につけ", "活力液", "穴", "支柱", "準備", "下処理"];
+      let currentParent = null;
+
+      for (const line of lines) {
+        if (line.includes("教訓") || line.includes("マニュアル")) {
+          drafts.push({ type: "教訓", category: "マニュアル連携", location: "マニュアル", dueDate: todayOffset(0), title: line, subtasks: [] });
+        } else if (line.includes("買") || line.includes("カインズ") || line.includes("ホームセンター")) {
+          const loc = line.includes("カインズ") ? "カインズ" : "ホームセンター";
+          drafts.push({ type: "買い物", category: "ホームセンター", location: loc, dueDate: todayOffset(1), title: line, subtasks: [] });
+        } else if (currentParent && subKeywords.some(k => line.includes(k))) {
+          currentParent.subtasks.push({ id: "SUB-" + Math.random().toString(36).slice(2, 7), title: line, done: false });
+        } else {
+          const due = line.includes("1週間") ? todayOffset(7) : todayOffset(2);
+          const item = { type: "アクション", category: "農業系", location: "畑", dueDate: due, title: line, subtasks: [] };
+          drafts.push(item);
+          currentParent = item;
         }
       }
+      return drafts;
     }
-  };
 
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini TTS error (${res.status}): ${errText}`);
-  }
-
-  const data = await res.json();
-  const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
-  if (!part) throw new Error("音声データ（inlineData）が返りませんでした。");
-
-  const mimeType = part.inlineData.mimeType || "audio/wav";
-  const bin = atob(part.inlineData.data);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: mimeType });
-}
-
-function speakWithBrowserFallback(text, settings) {
-  if (!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = "ja-JP";
-  utter.pitch = settings.pitch;
-  utter.rate = settings.rate;
-  const voices = window.speechSynthesis.getVoices();
-  const chosen = voices.find(v => v.name === settings.browserVoiceName) || voices.find(v => v.lang.startsWith("ja"));
-  if (chosen) utter.voice = chosen;
-  window.speechSynthesis.speak(utter);
-}
-
-let currentAudioUrl = null;
-async function speakAkari(rawText, { forceRefresh = false } = {}) {
-  const settings = loadTtsSettings();
-  const text = normalizeForSpeech(rawText);
-  if (!text) return;
-
-  if (settings.engine === "gemini" && settings.geminiApiKey) {
-    const cacheKey = `tts_cache:${settings.model}:${settings.voice}:${text}`;
-    try {
-      let blobUrl = !forceRefresh ? sessionStorage.getItem(cacheKey) : null;
-      if (!blobUrl) {
-        const blob = await fetchGeminiTtsWav(text, settings);
-        // sessionStorageにBlob URLは残らないため、DataURLかメモリMapで保持するのが安全
-        const reader = new FileReader();
-        const dataUrl = await new Promise((resolve, reject) => {
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-        try { sessionStorage.setItem(cacheKey, dataUrl); } catch {}
-        blobUrl = dataUrl;
-      }
-
-      if (currentAudioUrl && currentAudioUrl.startsWith("blob:")) URL.revokeObjectURL(currentAudioUrl);
-      const audio = new Audio(blobUrl);
-      currentAudioUrl = blobUrl;
-      await audio.play();
-      return;
-    } catch (err) {
-      console.warn("Gemini TTS 失敗のためブラウザ音声へ切替:", err);
+    function renderDrafts() {
+      const area = document.getElementById("draftArea");
+      if (!state.drafts.length) { area.innerHTML = ""; return; }
+      area.innerHTML = state.drafts.map((d, i) => `
+        <div class="draft-card">
+          <div><span class="badge">${d.type}</span><span class="badge">${d.location}</span><span class="badge">${d.dueDate}</span></div>
+          <div style="margin-top:6px;font-weight:600;">${escapeHtml(d.title)}</div>
+          ${d.subtasks.length ? `<ul style="margin:4px 0 0 18px;">${d.subtasks.map(s => `<li>${escapeHtml(s.title)}</li>`).join("")}</ul>` : ""}
+          <div class="row" style="margin-top:8px;">
+            <button class="primary small" onclick="registerDraft(${i})">この内容で登録</button>
+            <button class="small" onclick="removeDraft(${i})">破棄</button>
+          </div>
+        </div>
+      `).join("");
     }
-  }
 
-  speakWithBrowserFallback(text, settings);
-}
-</script><script>
-const TTS_DEFAULTS = {
-  engine: "gemini", // "gemini" | "browser"
-  model: "gemini-3.8-flash-lite-tts",
-  voice: "Kore", // 必要に応じて "Aoede" 等に変更
-  style: "27歳の明るく親しみやすい女性パートナーのように、ハキハキと自然な口調で読み上げてください。",
-  geminiApiKey: "",
-  browserVoiceName: "",
-  pitch: 1.05,
-  rate: 1.0
-};
-
-function loadTtsSettings() {
-  try {
-    return { ...TTS_DEFAULTS, ...JSON.parse(localStorage.getItem("akari_tts_settings") || "{}") };
-  } catch {
-    return { ...TTS_DEFAULTS };
-  }
-}
-
-function normalizeForSpeech(text) {
-  return text
-    .replace(/(\d{4})-(\d{1,2})-(\d{1,2})/g, (_, _y, m, d) => `${Number(m)}月${Number(d)}日`)
-    .replace(/[【】\[\]（）()]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-async function fetchGeminiTtsWav(text, settings) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(settings.model)}:generateContent?key=${encodeURIComponent(settings.geminiApiKey)}`;
-
-  const body = {
-    contents: [
-      {
-        parts: [
-          {
-            text,
-            speech_metadata: {
-              style: settings.style
-            }
-          }
-        ]
+    window.registerDraft = async function(index) {
+      const d = state.drafts[index];
+      if (!d) return;
+      if (d.type === "教訓" && state.settings.manualWebhookUrl) {
+        try {
+          await fetch(state.settings.manualWebhookUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(d)
+          });
+        } catch {}
       }
-    ],
-    generationConfig: {
-      responseModalities: ["AUDIO"],
-      speechConfig: {
-        voiceConfig: {
-          voice: settings.voice
-        }
-      }
+      state.tasks.unshift({
+        id: "ACT-" + Date.now(),
+        type: d.type,
+        category: d.category,
+        location: d.location,
+        dueDate: d.dueDate,
+        title: d.title,
+        done: false,
+        subtasks: d.subtasks
+      });
+      state.drafts.splice(index, 1);
+      saveTasks();
+      renderDrafts();
+      renderTasks();
+    };
+
+    window.removeDraft = function(index) {
+      state.drafts.splice(index, 1);
+      renderDrafts();
+    };
+
+    function renderTasks() {
+      const locations = ["すべて", ...new Set(state.tasks.map(t => t.location).filter(Boolean))];
+      document.getElementById("locationTabs").innerHTML = locations.map(loc =>
+        `<button class="small ${state.activeLocation === loc ? "active" : ""}" onclick="setLocation('${escapeAttr(loc)}')">${escapeHtml(loc)}</button>`
+      ).join("");
+
+      const filtered = state.tasks.filter(t => state.activeLocation === "すべて" || t.location === state.activeLocation);
+      const pendingCount = state.tasks.filter(t => !t.done).length;
+      document.getElementById("progressSummary").textContent = `未完了 ${pendingCount} / 全${state.tasks.length}件`;
+
+      document.getElementById("taskList").innerHTML = filtered.length ? filtered.map(t => `
+        <div class="task-item">
+          <div class="task-head">
+            <div>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask('${t.id}')" />
+                <span class="${t.done ? "done" : ""}" style="font-weight:600;">${escapeHtml(t.title)}</span>
+              </label>
+              <div style="margin-top:4px;">
+                <span class="badge">${escapeHtml(t.type)}</span>
+                <span class="badge">${escapeHtml(t.location || "-")}</span>
+                <span class="badge">${escapeHtml(t.dueDate || "-")}</span>
+              </div>
+            </div>
+            <div class="row">
+              <button class="small" onclick="snoozeTask('${t.id}', 1)">+1日</button>
+              <button class="small" onclick="snoozeTask('${t.id}', 7)">+1週</button>
+              <button class="small" onclick="deleteTask('${t.id}')">削除</button>
+            </div>
+          </div>
+          ${t.subtasks && t.subtasks.length ? `
+            <div class="subtasks">
+              ${t.subtasks.map(s => `
+                <label class="subtask">
+                  <input type="checkbox" ${s.done ? "checked" : ""} onchange="toggleSubtask('${t.id}', '${s.id}')" />
+                  <span class="${s.done ? "done" : ""}">${escapeHtml(s.title)}</span>
+                </label>
+              `).join("")}
+            </div>
+          ` : ""}
+        </div>
+      `).join("") : `<p class="muted">該当するアクションはありません。</p>`;
+
+      document.getElementById("briefingText").textContent = buildBriefingText();
     }
-  };
 
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini TTS error (${res.status}): ${errText}`);
-  }
-
-  const data = await res.json();
-  const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
-  if (!part) throw new Error("音声データ（inlineData）が返りませんでした。");
-
-  const mimeType = part.inlineData.mimeType || "audio/wav";
-  const bin = atob(part.inlineData.data);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: mimeType });
-}
-
-function speakWithBrowserFallback(text, settings) {
-  if (!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = "ja-JP";
-  utter.pitch = settings.pitch;
-  utter.rate = settings.rate;
-  const voices = window.speechSynthesis.getVoices();
-  const chosen = voices.find(v => v.name === settings.browserVoiceName) || voices.find(v => v.lang.startsWith("ja"));
-  if (chosen) utter.voice = chosen;
-  window.speechSynthesis.speak(utter);
-}
-
-let currentAudioUrl = null;
-async function speakAkari(rawText, { forceRefresh = false } = {}) {
-  const settings = loadTtsSettings();
-  const text = normalizeForSpeech(rawText);
-  if (!text) return;
-
-  if (settings.engine === "gemini" && settings.geminiApiKey) {
-    const cacheKey = `tts_cache:${settings.model}:${settings.voice}:${text}`;
-    try {
-      let blobUrl = !forceRefresh ? sessionStorage.getItem(cacheKey) : null;
-      if (!blobUrl) {
-        const blob = await fetchGeminiTtsWav(text, settings);
-        // sessionStorageにBlob URLは残らないため、DataURLかメモリMapで保持するのが安全
-        const reader = new FileReader();
-        const dataUrl = await new Promise((resolve, reject) => {
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-        try { sessionStorage.setItem(cacheKey, dataUrl); } catch {}
-        blobUrl = dataUrl;
+    window.setLocation = loc => { state.activeLocation = loc; renderTasks(); };
+    window.toggleTask = id => {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      saveTasks();
+      renderTasks();
+    };
+    window.toggleSubtask = (taskId, subId) => {
+      const t = state.tasks.find(x => x.id === taskId);
+      const s = t?.subtasks?.find(x => x.id === subId);
+      if (!s) return;
+      s.done = !s.done;
+      if (t.subtasks.every(x => x.done) && confirm("子タスクがすべて完了しました。親タスクも完了にしますか？")) {
+        t.done = true;
       }
+      saveTasks();
+      renderTasks();
+    };
+    window.snoozeTask = (id, days) => {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      const base = new Date(t.dueDate || todayOffset(0));
+      base.setDate(base.getDate() + days);
+      t.dueDate = base.toISOString().slice(0, 10);
+      saveTasks();
+      renderTasks();
+    };
+    window.deleteTask = id => {
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      saveTasks();
+      renderTasks();
+    };
 
-      if (currentAudioUrl && currentAudioUrl.startsWith("blob:")) URL.revokeObjectURL(currentAudioUrl);
-      const audio = new Audio(blobUrl);
-      currentAudioUrl = blobUrl;
-      await audio.play();
-      return;
-    } catch (err) {
-      console.warn("Gemini TTS 失敗のためブラウザ音声へ切替:", err);
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
-  }
+    function escapeAttr(s) { return String(s).replace(/'/g, "\\'"); }
 
-  speakWithBrowserFallback(text, settings);
-}
-</script>
+    function populateBrowserVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const sel = document.getElementById("browserVoice");
+      const voices = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith("ja"));
+      sel.innerHTML = `<option value="">自動選択</option>` + voices.map(v =>
+        `<option value="${escapeHtml(v.name)}" ${v.name === state.settings.browserVoiceName ? "selected" : ""}>${escapeHtml(v.name)}</option>`
+      ).join("");
+    }
+
+    document.getElementById("playBriefingBtn").onclick = () => speakAkari(document.getElementById("briefingText").textContent);
+    document.getElementById("refreshBriefingBtn").onclick = () => {
+      document.getElementById("briefingText").textContent = buildBriefingText();
+    };
+    document.getElementById("sampleBtn").onclick = () => {
+      document.getElementById("rawInput").value =
+        "そろそろカインズでトマトの鉢を買わなきゃ。1週間後にトマトを植える。その前に苗をしっかり水につける。活力液につける。マルチに穴を開ける。支柱を立てる。教訓：支柱は斜めに差した方が強風に強かった。";
+    };
+    document.getElementById("parseBtn").onclick = () => {
+      const raw = document.getElementById("rawInput").value.trim();
+      if (!raw) return;
+      state.drafts = parseDraftsFromText(raw);
+      renderDrafts();
+    };
+    document.getElementById("voiceInputBtn").onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert("このブラウザは音声入力に未対応です。"); return; }
+      const rec = new SR();
+      rec.lang = "ja-JP";
+      rec.onresult = e => {
+        const txt = Array.from(e.results).map(r => r[0].transcript).join("");
+        document.getElementById("rawInput").value += (document.getElementById("rawInput").value ? " " : "") + txt;
+      };
+      rec.start();
+    };
+
+    const modal = document.getElementById("settingsModal");
+    document.getElementById("openSettingsBtn").onclick = () => {
+      const s = state.settings;
+      document.getElementById("ttsEngine").value = s.engine;
+      document.getElementById("geminiApiKey").value = s.geminiApiKey;
+      document.getElementById("ttsModel").value = s.model;
+      document.getElementById("ttsVoice").value = s.voice;
+      document.getElementById("ttsStyle").value = s.style;
+      document.getElementById("ttsRate").value = s.rate;
+      document.getElementById("ttsPitch").value = s.pitch;
+      document.getElementById("manualWebhookUrl").value = s.manualWebhookUrl;
+      populateBrowserVoices();
+      modal.classList.add("open");
+    };
+    document.getElementById("closeSettingsBtn").onclick = () => modal.classList.remove("open");
+    document.getElementById("saveSettingsBtn").onclick = () => {
+      state.settings = {
+        engine: document.getElementById("ttsEngine").value,
+        geminiApiKey: document.getElementById("geminiApiKey").value.trim(),
+        model: document.getElementById("ttsModel").value,
+        voice: document.getElementById("ttsVoice").value.trim() || "Kore",
+        style: document.getElementById("ttsStyle").value.trim() || DEFAULT_SETTINGS.style,
+        browserVoiceName: document.getElementById("browserVoice").value,
+        rate: Number(document.getElementById("ttsRate").value),
+        pitch: Number(document.getElementById("ttsPitch").value),
+        manualWebhookUrl: document.getElementById("manualWebhookUrl").value.trim()
+      };
+      saveSettings();
+      modal.classList.remove("open");
+    };
+    document.getElementById("testTtsBtn").onclick = () => {
+      document.getElementById("saveSettingsBtn").click();
+      speakAkari("おはようございます。あかりです。カインズでトマトの鉢を買っておくと安心ですよ。");
+    };
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = populateBrowserVoices;
+    }
+
+    loadState();
+    renderTasks();
+  </script>
+</body>
+</html>
