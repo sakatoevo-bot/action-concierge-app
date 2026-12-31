@@ -55,6 +55,7 @@
     }
     button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
     button.small { padding: 4px 8px; font-size: 12px; }
+    button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
     textarea, input, select {
       width: 100%;
       border: 1px solid var(--border);
@@ -72,7 +73,6 @@
       font-size: 15px;
     }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .tabs button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
     .detach-zone {
       border: 2px dashed var(--border);
       border-radius: 10px;
@@ -97,7 +97,6 @@
       background: #fff;
       transition: border-color .15s, background .15s;
     }
-    .task-item[draggable="true"] { cursor: grab; }
     .task-item.drag-over {
       border: 2px dashed var(--accent);
       background: #f0fdf4;
@@ -107,14 +106,23 @@
       justify-content: space-between;
       gap: 12px;
       align-items: flex-start;
+      flex-wrap: wrap;
     }
     .task-main {
       display: grid;
-      grid-template-columns: 22px 1fr;
+      grid-template-columns: 20px 22px 1fr;
       column-gap: 8px;
       align-items: start;
       flex: 1;
-      min-width: 0;
+      min-width: 240px;
+    }
+    .drag-handle {
+      cursor: grab;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.2;
+      user-select: none;
+      text-align: center;
     }
     .task-main input[type="checkbox"] {
       width: 18px;
@@ -130,7 +138,9 @@
       background: #eef2ff;
       color: #3730a3;
       margin-right: 4px;
+      margin-bottom: 2px;
     }
+    .badge.date-badge { background: #fef3c7; color: #92400e; }
     .subtasks {
       margin-top: 10px;
       margin-left: 30px;
@@ -194,9 +204,6 @@
         <button id="refreshBriefingBtn">ブリーフィング更新</button>
         <span class="status-msg" id="ttsStatus"></span>
       </div>
-      <div class="muted" style="margin-top:6px;">
-        呼びかけ名（下の名前）は外部APIに送信せず、この端末内だけで先に読み上げます。
-      </div>
     </section>
 
     <section class="card">
@@ -213,7 +220,11 @@
     <section class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:8px;">
         <h2 style="margin:0;font-size:16px;">アクション一覧</h2>
-        <span class="muted" id="progressSummary"></span>
+        <div class="row">
+          <button class="small" id="sortManualBtn">手動順</button>
+          <button class="small" id="sortDateBtn">納期順（早い順）</button>
+          <span class="muted" id="progressSummary"></span>
+        </div>
       </div>
       <div class="tabs" id="locationTabs"></div>
       <div class="detach-zone" id="detachZone">
@@ -226,13 +237,20 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <h2 style="margin:0;font-size:17px;">設定・音声（あかり）</h2>
-      <label>呼びかけ名（下の名前のみ・この端末内だけに保存されAPIには送られません）
+      <label>呼びかけ名（下の名前のみ・localStorageに保存）
         <input type="text" id="callName" placeholder="例：たろう（空欄なら名前なし）" />
+      </label>
+      <label>呼びかけ名の読み上げ方式
+        <select id="nameMode">
+          <option value="local_split">名前だけ端末内音声（外部非送信・声は別）</option>
+          <option value="gemini_unified">同じ声で一体再生（自然・無料枠はAPI送信）</option>
+          <option value="none">名前を呼ばない</option>
+        </select>
       </label>
       <label>音声エンジン（本文用）
         <select id="ttsEngine">
           <option value="gemini">Gemini API（無料枠TTS・推奨）</option>
-          <option value="browser">ブラウザ標準音声（フォールバック）</option>
+          <option value="browser">ブラウザ標準音声（完全ローカル）</option>
         </select>
       </label>
       <label>Gemini API キー（この端末の localStorage のみに保存）
@@ -250,7 +268,7 @@
       <label>話し方スタイル指示
         <input type="text" id="ttsStyle" />
       </label>
-      <label>ブラウザ音声（呼びかけ名＆フォールバック用）
+      <label>ブラウザ音声（フォールバック／ローカル用）
         <select id="browserVoice"></select>
       </label>
       <div class="row">
@@ -278,6 +296,7 @@
 
     const DEFAULT_SETTINGS = {
       callName: "",
+      nameMode: "local_split", // "local_split" | "gemini_unified" | "none"
       engine: "gemini",
       geminiApiKey: "",
       model: "gemini-3.8-flash-lite-tts",
@@ -293,6 +312,7 @@
       tasks: [],
       drafts: [],
       activeLocation: "すべて",
+      sortMode: "manual", // "manual" | "date"
       settings: { ...DEFAULT_SETTINGS }
     };
 
@@ -328,10 +348,10 @@
               title: "トマトを植える",
               done: false,
               subtasks: [
-                { id: "SUB-1", title: "苗をしっかり水につける", done: false },
-                { id: "SUB-2", title: "活力液につける", done: false },
-                { id: "SUB-3", title: "マルチに穴を開ける", done: false },
-                { id: "SUB-4", title: "支柱を立てる", done: false }
+                { id: "SUB-1", title: "苗をしっかり水につける", dueDate: todayOffset(6), done: false },
+                { id: "SUB-2", title: "活力液につける", dueDate: todayOffset(6), done: false },
+                { id: "SUB-3", title: "マルチに穴を開ける", dueDate: todayOffset(7), done: false },
+                { id: "SUB-4", title: "支柱を立てる", dueDate: todayOffset(7), done: false }
               ]
             }
           ];
@@ -342,24 +362,37 @@
       }
     }
 
-    function saveTasks() {
-      localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(state.tasks));
-    }
+    function saveTasks() { localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(state.tasks)); }
+    function saveSettings() { localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings)); }
 
-    function saveSettings() {
-      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
-    }
-
+    function todayIso() { return new Date().toISOString().slice(0, 10); }
     function todayOffset(days) {
       const d = new Date();
       d.setDate(d.getDate() + days);
       return d.toISOString().slice(0, 10);
     }
-
     function formatDateJp(iso) {
       const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(iso || ""));
       if (!m) return iso || "";
       return `${Number(m[2])}月${Number(m[3])}日`;
+    }
+
+    // 親子がある場合の納期レンジ（最小〜最大）とソート基準日
+    function getTaskDateInfo(task) {
+      const dates = [];
+      if (task.dueDate) dates.push(task.dueDate);
+      if (Array.isArray(task.subtasks)) {
+        task.subtasks.forEach(s => { if (s.dueDate) dates.push(s.dueDate); });
+      }
+      if (!dates.length) return { min: "9999-12-31", max: "", label: "-" };
+      dates.sort();
+      const min = dates[0];
+      const max = dates[dates.length - 1];
+      return {
+        min,
+        max,
+        label: min === max ? min : `${min}〜${max}`
+      };
     }
 
     function naturalizeActionPhrase(title) {
@@ -383,7 +416,6 @@
     function buildBriefingBody() {
       const pending = state.tasks.filter(t => !t.done);
       if (!pending.length) return "おはようございます。未完了のアクションはありません。今日も無理なくいきましょう。";
-
       const buy = pending.find(t => t.type === "買い物");
       const upcoming = pending.find(t => t.type !== "買い物");
       const parts = ["おはようございます。今日の予定をお知らせしますね。"];
@@ -392,7 +424,8 @@
         parts.push(`そろそろ${loc}${naturalizeActionPhrase(buy.title)}みたいです。`);
       }
       if (upcoming) {
-        const when = formatDateJp(upcoming.dueDate);
+        const info = getTaskDateInfo(upcoming);
+        const when = info.min !== "9999-12-31" ? formatDateJp(info.min) : "";
         parts.push(`${when ? `${when}頃に` : ""}「${upcoming.title}」があるので、準備も確認しておきましょう。`);
       }
       return parts.join(" ");
@@ -401,7 +434,8 @@
     function buildDisplayBriefing() {
       const name = (state.settings.callName || "").trim();
       const body = buildBriefingBody();
-      return name ? `${name}さん、${body}` : body;
+      if (state.settings.nameMode === "none" || !name) return body;
+      return `${name}さん、${body}`;
     }
 
     async function fetchGeminiTtsWav(text, settings) {
@@ -445,26 +479,27 @@
       });
     }
 
-    // 名前（ローカルのみ）→ 本文（Gemini APIには名前を含めない）
     async function speakAkari(bodyText) {
       const statusEl = document.getElementById("ttsStatus");
       const s = state.settings;
       const name = (s.callName || "").trim();
-      const cleanBody = normalizeForSpeech(bodyText);
-      if (!cleanBody) return;
+      let textToSend = normalizeForSpeech(bodyText);
+      if (!textToSend) return;
 
-      if (name) {
+      if (s.nameMode === "local_split" && name) {
         statusEl.textContent = "呼びかけ名（ローカル）再生中...";
         await speakBrowserAsync(`${name}さん、`, s);
+      } else if (s.nameMode === "gemini_unified" && name) {
+        textToSend = normalizeForSpeech(`${name}さん、${bodyText}`);
       }
 
       if (s.engine === "gemini" && s.geminiApiKey) {
-        const cacheKey = `tts_cache:${s.model}:${s.voice}:${cleanBody}`;
+        const cacheKey = `tts_cache:${s.model}:${s.voice}:${textToSend}`;
         try {
-          statusEl.textContent = "Gemini音声を生成中（名前は非送信）...";
+          statusEl.textContent = "Gemini音声を生成中...";
           let dataUrl = sessionStorage.getItem(cacheKey);
           if (!dataUrl) {
-            const blob = await fetchGeminiTtsWav(cleanBody, s);
+            const blob = await fetchGeminiTtsWav(textToSend, s);
             dataUrl = await new Promise((resolve, reject) => {
               const r = new FileReader();
               r.onload = () => resolve(r.result);
@@ -477,7 +512,7 @@
           currentAudioUrl = dataUrl;
           const audio = new Audio(dataUrl);
           await audio.play();
-          statusEl.textContent = "Gemini TTSで再生中（名前は非送信）";
+          statusEl.textContent = s.nameMode === "gemini_unified" ? "Gemini一体音声で再生中" : "Gemini TTSで再生中";
           return;
         } catch (err) {
           console.warn("Gemini TTS fallback:", err);
@@ -486,7 +521,7 @@
       } else {
         statusEl.textContent = "ブラウザ音声で再生";
       }
-      await speakBrowserAsync(cleanBody, s);
+      await speakBrowserAsync(textToSend, s);
     }
 
     function parseDraftsFromText(raw) {
@@ -502,7 +537,7 @@
           const loc = line.includes("カインズ") ? "カインズ" : "ホームセンター";
           drafts.push({ type: "買い物", category: "ホームセンター", location: loc, dueDate: todayOffset(1), title: line, subtasks: [] });
         } else if (currentParent && subKeywords.some(k => line.includes(k))) {
-          currentParent.subtasks.push({ id: "SUB-" + Math.random().toString(36).slice(2, 7), title: line, done: false });
+          currentParent.subtasks.push({ id: "SUB-" + Math.random().toString(36).slice(2, 7), title: line, dueDate: currentParent.dueDate, done: false });
         } else {
           const due = line.includes("1週間") ? todayOffset(7) : todayOffset(2);
           const item = { type: "アクション", category: "農業系", location: "畑", dueDate: due, title: line, subtasks: [] };
@@ -518,7 +553,7 @@
       if (!state.drafts.length) { area.innerHTML = ""; return; }
       area.innerHTML = state.drafts.map((d, i) => `
         <div class="draft-card">
-          <div><span class="badge">${d.type}</span><span class="badge">${d.location}</span><span class="badge">${d.dueDate}</span></div>
+          <div><span class="badge">${d.type}</span><span class="badge">${d.location}</span><span class="badge date-badge">${d.dueDate}</span></div>
           <div style="margin-top:6px;font-weight:600;">${escapeHtml(d.title)}</div>
           ${d.subtasks.length ? `<ul style="margin:4px 0 0 18px;">${d.subtasks.map(s => `<li>${escapeHtml(s.title)}</li>`).join("")}</ul>` : ""}
           <div class="row" style="margin-top:8px;">
@@ -557,11 +592,18 @@
       renderDrafts();
       renderTasks();
     };
+    window.removeDraft = function(index) { state.drafts.splice(index, 1); renderDrafts(); };
 
-    window.removeDraft = function(index) {
-      state.drafts.splice(index, 1);
-      renderDrafts();
-    };
+    function reorderTasks(sourceId, targetId) {
+      const fromIdx = state.tasks.findIndex(t => t.id === sourceId);
+      const toIdx = state.tasks.findIndex(t => t.id === targetId);
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+      const [moved] = state.tasks.splice(fromIdx, 1);
+      state.tasks.splice(toIdx, 0, moved);
+      state.sortMode = "manual";
+      saveTasks();
+      renderTasks();
+    }
 
     function moveTaskAsChild(sourceTaskId, targetTaskId) {
       if (!sourceTaskId || !targetTaskId || sourceTaskId === targetTaskId) return;
@@ -570,10 +612,8 @@
       if (srcIdx === -1 || !target) return;
       const src = state.tasks[srcIdx];
       target.subtasks = target.subtasks || [];
-      target.subtasks.push({ id: "SUB-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), title: src.title, done: src.done });
-      if (Array.isArray(src.subtasks) && src.subtasks.length) {
-        src.subtasks.forEach(st => target.subtasks.push(st));
-      }
+      target.subtasks.push({ id: "SUB-" + Date.now(), title: src.title, dueDate: src.dueDate || target.dueDate, done: src.done });
+      if (Array.isArray(src.subtasks)) src.subtasks.forEach(st => target.subtasks.push(st));
       state.tasks.splice(srcIdx, 1);
       saveTasks();
       renderTasks();
@@ -604,7 +644,7 @@
         type: from.type || "アクション",
         category: from.category || "",
         location: from.location || "",
-        dueDate: from.dueDate || todayOffset(0),
+        dueDate: sub.dueDate || from.dueDate || todayIso(),
         title: sub.title,
         done: Boolean(sub.done),
         subtasks: []
@@ -631,9 +671,22 @@
         dragPayload = null;
       };
 
+      document.querySelectorAll(".drag-handle[data-task-id]").forEach(h => {
+        h.ondragstart = e => {
+          e.stopPropagation();
+          dragPayload = { kind: "reorder", taskId: h.dataset.taskId };
+          e.dataTransfer.effectAllowed = "move";
+        };
+        h.ondragend = () => {
+          dragPayload = null;
+          document.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over"));
+        };
+      });
+
       document.querySelectorAll(".task-item[data-task-id]").forEach(el => {
         const taskId = el.dataset.taskId;
         el.ondragstart = e => {
+          if (dragPayload && dragPayload.kind === "reorder") return;
           dragPayload = { kind: "task", taskId };
           e.dataTransfer.effectAllowed = "move";
         };
@@ -643,10 +696,7 @@
         };
         el.ondragover = e => {
           if (!dragPayload) return;
-          if (dragPayload.kind === "task" && dragPayload.taskId !== taskId) {
-            e.preventDefault();
-            el.classList.add("drag-over");
-          } else if (dragPayload.kind === "subtask" && dragPayload.taskId !== taskId) {
+          if (dragPayload.taskId !== taskId) {
             e.preventDefault();
             el.classList.add("drag-over");
           }
@@ -656,7 +706,9 @@
           e.preventDefault();
           el.classList.remove("drag-over");
           if (!dragPayload) return;
-          if (dragPayload.kind === "task") {
+          if (dragPayload.kind === "reorder") {
+            reorderTasks(dragPayload.taskId, taskId);
+          } else if (dragPayload.kind === "task") {
             moveTaskAsChild(dragPayload.taskId, taskId);
           } else if (dragPayload.kind === "subtask") {
             moveSubtaskToParent(dragPayload.taskId, dragPayload.subId, taskId);
@@ -679,33 +731,45 @@
     }
 
     function renderTasks() {
+      document.getElementById("sortManualBtn").classList.toggle("active", state.sortMode === "manual");
+      document.getElementById("sortDateBtn").classList.toggle("active", state.sortMode === "date");
+
       const locations = ["すべて", ...new Set(state.tasks.map(t => t.location).filter(Boolean))];
       document.getElementById("locationTabs").innerHTML = locations.map(loc =>
         `<button class="small ${state.activeLocation === loc ? "active" : ""}" onclick="setLocation('${escapeAttr(loc)}')">${escapeHtml(loc)}</button>`
       ).join("");
 
-      const filtered = state.tasks.filter(t => state.activeLocation === "すべて" || t.location === state.activeLocation);
+      let list = state.tasks.filter(t => state.activeLocation === "すべて" || t.location === state.activeLocation);
+      if (state.sortMode === "date") {
+        list = [...list].sort((a, b) => getTaskDateInfo(a).min.localeCompare(getTaskDateInfo(b).min));
+      }
+
       const pendingCount = state.tasks.filter(t => !t.done).length;
       document.getElementById("progressSummary").textContent = `未完了 ${pendingCount} / 全${state.tasks.length}件`;
 
-      document.getElementById("taskList").innerHTML = filtered.length ? filtered.map(t => `
+      document.getElementById("taskList").innerHTML = list.length ? list.map(t => {
+        const dateInfo = getTaskDateInfo(t);
+        return `
         <div class="task-item" draggable="true" data-task-id="${t.id}">
           <div class="task-head">
             <div class="task-main">
+              <span class="drag-handle" draggable="true" data-task-id="${t.id}" title="上下ドラッグで順番入替">≡</span>
               <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask('${t.id}')" />
               <div>
                 <div class="${t.done ? "done" : ""}" style="font-weight:600;">${escapeHtml(t.title)}</div>
                 <div style="margin-top:4px;">
                   <span class="badge">${escapeHtml(t.type)}</span>
                   <span class="badge">${escapeHtml(t.location || "-")}</span>
-                  <span class="badge">${escapeHtml(t.dueDate || "-")}</span>
+                  <span class="badge date-badge">${escapeHtml(dateInfo.label)}</span>
                 </div>
-                <div class="drag-hint">ドラッグして他のカードへドロップで子タスク化</div>
+                <div class="drag-hint">≡で上下並び替え / カード本体へドロップで子タスク化</div>
               </div>
             </div>
             <div class="row">
-              <button class="small" onclick="snoozeTask('${t.id}', 1)">+1日</button>
-              <button class="small" onclick="snoozeTask('${t.id}', 7)">+1週</button>
+              <button class="small" onclick="shiftTaskDate('${t.id}', -7)">-1週</button>
+              <button class="small" onclick="shiftTaskDate('${t.id}', -1)">-1日</button>
+              <button class="small" onclick="shiftTaskDate('${t.id}', 1)">+1日</button>
+              <button class="small" onclick="shiftTaskDate('${t.id}', 7)">+1週</button>
               <button class="small" onclick="deleteTask('${t.id}')">削除</button>
             </div>
           </div>
@@ -715,15 +779,15 @@
                 <div class="subtask-row" draggable="true" data-parent-id="${t.id}" data-sub-id="${s.id}">
                   <label class="subtask">
                     <input type="checkbox" ${s.done ? "checked" : ""} onchange="toggleSubtask('${t.id}', '${s.id}')" />
-                    <span class="${s.done ? "done" : ""}">${escapeHtml(s.title)}</span>
+                    <span class="${s.done ? "done" : ""}">${escapeHtml(s.title)}${s.dueDate ? ` <span class="muted">(${escapeHtml(s.dueDate)})</span>` : ""}</span>
                   </label>
                   <button class="small" onclick="detachSubtask('${t.id}', '${s.id}')">解除</button>
                 </div>
               `).join("")}
             </div>
           ` : ""}
-        </div>
-      `).join("") : `<p class="muted">該当するアクションはありません。</p>`;
+        </div>`;
+      }).join("") : `<p class="muted">該当するアクションはありません。</p>`;
 
       bindDragEvents();
       document.getElementById("briefingText").textContent = buildDisplayBriefing();
@@ -748,12 +812,14 @@
       saveTasks();
       renderTasks();
     };
-    window.snoozeTask = (id, days) => {
+    window.shiftTaskDate = (id, days) => {
       const t = state.tasks.find(x => x.id === id);
       if (!t) return;
-      const base = new Date(t.dueDate || todayOffset(0));
+      const base = new Date(t.dueDate || todayIso());
       base.setDate(base.getDate() + days);
-      t.dueDate = base.toISOString().slice(0, 10);
+      const next = base.toISOString().slice(0, 10);
+      const today = todayIso();
+      t.dueDate = next < today ? today : next;
       saveTasks();
       renderTasks();
     };
@@ -777,6 +843,8 @@
       ).join("");
     }
 
+    document.getElementById("sortManualBtn").onclick = () => { state.sortMode = "manual"; renderTasks(); };
+    document.getElementById("sortDateBtn").onclick = () => { state.sortMode = "date"; renderTasks(); };
     document.getElementById("playBriefingBtn").onclick = () => speakAkari(buildBriefingBody());
     document.getElementById("refreshBriefingBtn").onclick = () => {
       document.getElementById("briefingText").textContent = buildDisplayBriefing();
@@ -807,6 +875,7 @@
     document.getElementById("openSettingsBtn").onclick = () => {
       const s = state.settings;
       document.getElementById("callName").value = s.callName || "";
+      document.getElementById("nameMode").value = s.nameMode || "local_split";
       document.getElementById("ttsEngine").value = s.engine;
       document.getElementById("geminiApiKey").value = s.geminiApiKey;
       document.getElementById("ttsModel").value = s.model;
@@ -822,6 +891,7 @@
     document.getElementById("saveSettingsBtn").onclick = () => {
       state.settings = {
         callName: document.getElementById("callName").value.trim(),
+        nameMode: document.getElementById("nameMode").value,
         engine: document.getElementById("ttsEngine").value,
         geminiApiKey: document.getElementById("geminiApiKey").value.trim(),
         model: document.getElementById("ttsModel").value,
