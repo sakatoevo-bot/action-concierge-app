@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>あかり - 入力ボックス</title>
+  <title>あかりコンシェルジュ</title>
   <style>
     :root {
       --bg: #f6f7f5;
@@ -13,8 +13,16 @@
       --line: #dfe5e0;
       --accent: #1b8f4c;
       --accent-soft: #e8f7ee;
+      --action-bg: #eef2ff;
+      --action-ink: #344a9e;
+      --buy-bg: #fff4e5;
+      --buy-ink: #9c5a00;
+      --place-bg: #f2f4f3;
+      --place-ink: #3c4641;
+      --date-bg: #fff7db;
+      --date-ink: #8a6400;
       --danger: #b42318;
-      --shadow: 0 2px 10px rgba(16, 24, 20, 0.06);
+      --shadow: 0 2px 8px rgba(16, 24, 20, 0.05);
     }
 
     * { box-sizing: border-box; }
@@ -23,12 +31,36 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.55;
+      line-height: 1.5;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     main {
-      max-width: 780px;
-      margin: 24px auto 64px;
+      max-width: 820px;
+      margin: 18px auto 64px;
       padding: 0 14px;
       display: flex;
       flex-direction: column;
@@ -38,50 +70,43 @@
     .card {
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 18px;
+      border-radius: 14px;
+      padding: 16px;
       box-shadow: var(--shadow);
     }
 
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .title {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-    }
-    .pill {
-      font-size: 12px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    .action-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+    .briefing-box {
+      background: #dcfce7;
+      border: 1px solid #b7efc9;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: #14432a;
       margin-bottom: 12px;
     }
-    @media (max-width: 600px) {
-      .action-grid { grid-template-columns: 1fr; }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .between {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
-    button {
+    button, select {
       font: inherit;
-      font-size: 14px;
-      border-radius: 10px;
+      font-size: 13px;
+      border-radius: 8px;
       border: 1px solid var(--line);
       background: #fff;
       color: var(--ink);
-      padding: 10px 14px;
+      padding: 7px 12px;
       cursor: pointer;
       transition: background 0.15s, border-color 0.15s;
     }
@@ -91,496 +116,701 @@
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
-      font-weight: 700;
+      font-weight: 600;
     }
     button.primary:hover { background: #15753d; }
+    button.dark {
+      background: #141916;
+      border-color: #141916;
+      color: #fff;
+      font-weight: 600;
+    }
+    button.sm {
+      font-size: 12px;
+      padding: 4px 8px;
+    }
     button.danger {
       color: var(--danger);
       border-color: #f0d0ce;
     }
+    button.danger:hover { background: #fef2f2; }
 
-    textarea, input[type="text"], select {
+    textarea, input[type="text"] {
       font: inherit;
       font-size: 14px;
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 10px;
+      padding: 10px 12px;
       width: 100%;
       background: #fff;
       color: var(--ink);
     }
-    textarea { min-height: 112px; resize: vertical; }
+    textarea { min-height: 82px; resize: vertical; margin-bottom: 10px; }
 
-    .preview-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .thumb-card {
-      position: relative;
-      width: 108px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      overflow: hidden;
-      background: #fafafa;
-    }
-    .thumb-card img {
-      display: block;
-      width: 100%;
-      height: 84px;
-      object-fit: cover;
-    }
-    .thumb-remove {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 24px;
-      height: 24px;
-      padding: 0;
-      border-radius: 999px;
+    .section-title { margin: 0; font-size: 16px; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    .filter-group { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .filter-label { font-size: 12px; color: var(--muted); font-weight: 600; min-width: 66px; }
+    .chip {
       font-size: 12px;
-      line-height: 22px;
-      text-align: center;
-      background: rgba(0, 0, 0, 0.68);
-      color: #fff;
-      border: none;
-    }
-
-    .footer-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 12px;
-      flex-wrap: wrap;
-    }
-    .status {
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .status.error {
-      color: var(--danger);
-      font-weight: 600;
-    }
-
-    /* プレビュー案 */
-    .draft-item {
+      padding: 5px 10px;
+      border-radius: 999px;
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 12px;
-      background: #fbfcfb;
-      margin-bottom: 10px;
-    }
-    .draft-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .draft-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    @media (max-width: 600px) {
-      .draft-grid { grid-template-columns: 1fr; }
-    }
-
-    /* カメラ撮影モーダル */
-    .camera-modal[hidden] { display: none; }
-    .camera-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 999;
-      background: rgba(0, 0, 0, 0.72);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .camera-dialog {
-      width: min(560px, 100%);
       background: #fff;
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      color: var(--ink);
+      cursor: pointer;
     }
-    .camera-header, .camera-actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    #cameraVideo {
-      width: 100%;
-      max-height: 65vh;
+    .chip.active { background: #141916; border-color: #141916; color: #fff; font-weight: 600; }
+    .chip.sub.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .unparent-zone {
+      margin: 12px 0;
+      padding: 10px;
+      border: 1.5px dashed #cfd7d2;
       border-radius: 10px;
-      background: #111;
-      object-fit: cover;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      background: #fafbfa;
     }
+    .unparent-zone.drag-over { border-color: var(--accent); background: var(--accent-soft); color: #14432a; }
+
+    .task-list { display: flex; flex-direction: column; gap: 10px; }
+    .task-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fff; }
+    .task-card.drag-over { border-color: var(--accent); background: #f2fbf6; }
+    .task-card.done .task-title { text-decoration: line-through; color: var(--muted); }
+    .task-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .task-left { display: flex; align-items: flex-start; gap: 8px; min-width: 0; flex: 1; }
+    .drag-handle { cursor: grab; color: #8b9590; font-size: 15px; line-height: 1.4; user-select: none; padding: 0 2px; }
+    .task-check { width: 17px; height: 17px; margin-top: 3px; cursor: pointer; accent-color: var(--accent); flex-shrink: 0; }
+    .task-body { min-width: 0; flex: 1; }
+    .task-title { font-size: 15px; font-weight: 700; word-break: break-word; }
+    .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .badge.action { background: var(--action-bg); color: var(--action-ink); }
+    .badge.buy { background: var(--buy-bg); color: var(--buy-ink); }
+    .badge.place { background: var(--place-bg); color: var(--place-ink); border: 1px dashed #b9c3bd; cursor: pointer; }
+    .badge.place:hover { background: #e6ece8; border-color: var(--accent); }
+    .badge.date { background: var(--date-bg); color: var(--date-ink); }
+    .badge.remote { background: #e8f7ee; color: #15753d; }
+
+    .inline-edit-input {
+      font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 999px;
+      border: 1.5px solid var(--accent); outline: none; width: 140px; background: #fff;
+    }
+    .task-controls { display: flex; flex-wrap: wrap; gap: 4px; flex-shrink: 0; }
+    .hint { margin-top: 6px; font-size: 11px; color: #7c8781; padding-left: 26px; }
+    .children-wrap { margin-top: 10px; margin-left: 26px; padding-left: 10px; border-left: 2px solid #dfe5e0; display: flex; flex-direction: column; gap: 8px; }
+    .child-card { border: 1px solid #e5ebe6; border-radius: 10px; padding: 9px 10px; background: #fbfcfb; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 520px; padding: 18px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16); }
+    .modal h2 { margin: 0 0 10px; font-size: 16px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
   </style>
 </head>
 <body>
+  <header>
+    <h1>あかりコンシェルジュ</h1>
+    <div class="header-actions">
+      <button id="syncBtn" class="sm">🔄 akari_db同期</button>
+      <button id="settingsBtn" class="sm">設定</button>
+    </div>
+  </header>
+
   <main>
     <section class="card">
-      <div class="top-bar">
-        <h1 class="title">● あかり 入力ボックス</h1>
-        <span class="pill">GAS本番接続モード</span>
+      <div id="briefingBox" class="briefing-box"></div>
+      <div class="row">
+        <button id="speakBtn" class="primary">おはよう（音声再生）</button>
+        <button id="ttsToggleBtn" type="button">TTS: Gemini</button>
+        <select id="quickVoiceSelect" title="Gemini 音声タイプ">
+          <option value="Kore">Kore（落ち着き）</option>
+          <option value="Aoede">Aoede（柔らか）</option>
+          <option value="Leda">Leda（すっきり）</option>
+        </select>
+        <button id="aiBriefBtn" type="button">✨ AIで今日のひと言を作る</button>
+        <button id="refreshBriefBtn" type="button">簡易更新</button>
+        <span id="syncStatus" class="muted"></span>
       </div>
-
-      <div class="action-grid">
-        <button id="micBtn" type="button">🎤 音声入力</button>
-        <button id="openCameraBtn" type="button">📷 カメラを起動</button>
-        <button id="pickPhotoBtn" type="button">🖼 写真を選ぶ</button>
-      </div>
-
-      <!-- 保存済み写真を選ぶ専用（capture属性なし） -->
-      <input id="photoFileInput" type="file" accept="image/*" multiple hidden />
-
-      <textarea id="memoInput" placeholder="自由に話してください（例：カインズでマルチを2本買った、2980円。来週トマトの支柱立てをする。次は苗の水漬け）"></textarea>
-
-      <div id="previewList" class="preview-list"></div>
-
-      <div class="footer-row">
-        <button id="clearBtn" type="button">クリア</button>
-        <button id="formatBtn" type="button" class="primary">✨ AIで整形する</button>
-      </div>
-      <div id="statusText" class="status" style="margin-top:8px;"></div>
     </section>
 
-    <section id="draftSection" class="card" hidden>
-      <div class="top-bar">
-        <h2 class="title">● 確認プレビュー（複数分類OK）</h2>
-        <button id="backBtn" type="button">戻る</button>
+    <section class="card">
+      <h2 class="section-title" style="margin-bottom:8px;">なんでもインボックス（音声・テキスト）</h2>
+      <textarea id="inboxInput" placeholder="例：そろそろカインズでトマトの鉢を買わなきゃ。1週間後にトマトを植えるから、苗を水につけて活力液につけてマルチに穴あけて支柱を立てる。"></textarea>
+      <div class="row">
+        <button id="micBtn" type="button">音声入力</button>
+        <button id="sampleBtn" type="button">サンプル音声を入れる</button>
+        <button id="aiSortBtn" type="button" class="primary">✨ AIで整理する（GAS）</button>
+        <button id="addLocalBtn" type="button">ローカルで追加（枠消費0）</button>
       </div>
-      <div id="draftList"></div>
-      <div class="footer-row">
-        <input id="reformatComment" type="text" placeholder="再整形リクエスト（例：金額は税込2,980円、教訓にも入れて）" style="flex:1; min-width:220px;" />
-        <button id="reformatBtn" type="button">再整形</button>
-        <button id="commitBtn" type="button" class="primary">✓ 問題なければ書き込む</button>
+      <div id="inboxStatus" class="muted" style="margin-top:6px;"></div>
+    </section>
+
+    <section class="card">
+      <div class="between">
+        <h2 class="section-title">アクション・買うもの一覧</h2>
+        <div class="row">
+          <button id="sortManualBtn" class="sm dark">手動順</button>
+          <button id="sortDateBtn" class="sm">納期順（早い順）</button>
+          <span id="countText" class="muted"></span>
+        </div>
       </div>
+
+      <div class="filter-group">
+        <div class="filter-row">
+          <span class="filter-label">大分類</span>
+          <div id="kindFilterRow" class="filter-row"></div>
+        </div>
+        <div class="filter-row">
+          <span id="subFilterLabel" class="filter-label">場所・分類</span>
+          <div id="subFilterRow" class="filter-row"></div>
+        </div>
+      </div>
+
+      <div id="unparentZone" class="unparent-zone">
+        子タスクをここへドラッグすると、親子を解除して独立したタスクに戻せます
+      </div>
+
+      <div id="taskList" class="task-list"></div>
     </section>
   </main>
 
-  <!-- カメラ撮影モーダル -->
-  <div id="cameraModal" class="camera-modal" hidden>
-    <div class="camera-dialog">
-      <div class="camera-header">
-        <strong>カメラ撮影</strong>
-        <button id="closeCameraBtn" type="button">閉じる</button>
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>設定（akari_db 連携）</h2>
+      <div class="field">
+        <label for="userNameInput">呼び名（AIには送信せず、画面と音声の先頭にだけ使います）</label>
+        <input id="userNameInput" type="text" placeholder="ますみつ" />
       </div>
-      <video id="cameraVideo" autoplay playsinline muted></video>
-      <canvas id="cameraCanvas" hidden></canvas>
-      <div class="camera-actions">
-        <button id="switchCameraBtn" type="button">カメラ切替</button>
-        <button id="capturePhotoBtn" type="button" class="primary">● 撮影して追加</button>
+      <div class="field">
+        <label for="gasUrlInput">GAS ウェブアプリURL（akaribox の index.html 413行目と同じ）</label>
+        <input id="gasUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label for="ttsEngineSelect">読み上げ音声（TTS）</label>
+        <select id="ttsEngineSelect" style="width:100%;">
+          <option value="gemini">Gemini 自然な声（GAS経由）</option>
+          <option value="browser">ブラウザ標準（枠消費0・機械声）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ttsVoiceSelect">Gemini 音声タイプ</label>
+        <select id="ttsVoiceSelect" style="width:100%;">
+          <option value="Kore">Kore（落ち着いた女性）</option>
+          <option value="Aoede">Aoede（明るく柔らかい女性）</option>
+          <option value="Leda">Leda（すっきりした女性）</option>
+        </select>
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="closeSettingsBtn" type="button">閉じる</button>
+        <button id="saveSettingsBtn" type="button" class="primary">保存して同期</button>
       </div>
     </div>
   </div>
 
   <script>
-    // ★ お使いの akari-gas-backend ウェブアプリURLに差し替えてください
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
+    const DEFAULT_GAS_WEB_APP_URL = '';
+    const DEFAULT_USER_NAME = 'ますみつ';
+    const STORAGE_TASKS_KEY = 'akari_concierge_tasks_v2';
+    const STORAGE_GAS_URL_KEY = 'akari_concierge_gas_url_v1';
+    const STORAGE_USER_NAME_KEY = 'akari_concierge_user_name_v1';
+    const STORAGE_BRIEF_CACHE_KEY = 'akari_concierge_brief_cache_v2';
+    const STORAGE_TTS_ENGINE_KEY = 'akari_concierge_tts_engine_v1';
+    const STORAGE_TTS_VOICE_KEY = 'akari_concierge_tts_voice_v1';
+    const STORAGE_TTS_CACHE_KEY = 'akari_concierge_tts_cache_v1';
 
-    const GENRES = [
-      '農業',
-      '教訓',
-      'やること',
-      'デジタル知識 / AI_Copilot',
-      'その他・未分類'
-    ];
-    const SUB_GENRES = [
-      '農業資材',
-      '機具',
-      '米づくり',
-      'メロンづくり',
-      'スイカづくり',
-      '資材購入の教訓',
-      '作業・設置',
-      '買い物',
-      '収支',
-      '一般'
-    ];
+    let tasks = [];
+    let sortMode = 'manual';
+    let selectedKind = 'all';
+    let selectedSub = 'all';
+    let draggedId = null;
+    let editingSubTaskId = null;
 
-    const memoInput = document.getElementById('memoInput');
-    const previewList = document.getElementById('previewList');
-    const statusText = document.getElementById('statusText');
-    const draftSection = document.getElementById('draftSection');
-    const draftList = document.getElementById('draftList');
-    const reformatComment = document.getElementById('reformatComment');
+    const briefingBox = document.getElementById('briefingBox');
+    const syncStatus = document.getElementById('syncStatus');
+    const inboxInput = document.getElementById('inboxInput');
+    const inboxStatus = document.getElementById('inboxStatus');
+    const aiSortBtn = document.getElementById('aiSortBtn');
+    const aiBriefBtn = document.getElementById('aiBriefBtn');
+    const ttsToggleBtn = document.getElementById('ttsToggleBtn');
+    const quickVoiceSelect = document.getElementById('quickVoiceSelect');
+    const taskList = document.getElementById('taskList');
+    const kindFilterRow = document.getElementById('kindFilterRow');
+    const subFilterRow = document.getElementById('subFilterRow');
+    const subFilterLabel = document.getElementById('subFilterLabel');
+    const countText = document.getElementById('countText');
+    const unparentZone = document.getElementById('unparentZone');
+    const sortManualBtn = document.getElementById('sortManualBtn');
+    const sortDateBtn = document.getElementById('sortDateBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const gasUrlInput = document.getElementById('gasUrlInput');
+    const userNameInput = document.getElementById('userNameInput');
+    const ttsEngineSelect = document.getElementById('ttsEngineSelect');
+    const ttsVoiceSelect = document.getElementById('ttsVoiceSelect');
 
-    const micBtn = document.getElementById('micBtn');
-    const openCameraBtn = document.getElementById('openCameraBtn');
-    const pickPhotoBtn = document.getElementById('pickPhotoBtn');
-    const photoFileInput = document.getElementById('photoFileInput');
-    const clearBtn = document.getElementById('clearBtn');
-    const formatBtn = document.getElementById('formatBtn');
-    const reformatBtn = document.getElementById('reformatBtn');
-    const commitBtn = document.getElementById('commitBtn');
-    const backBtn = document.getElementById('backBtn');
+    function getGasUrl() { return (localStorage.getItem(STORAGE_GAS_URL_KEY) || DEFAULT_GAS_WEB_APP_URL || '').trim(); }
+    function getUserName() { return (localStorage.getItem(STORAGE_USER_NAME_KEY) || DEFAULT_USER_NAME).trim(); }
+    function getTtsEngine() { return localStorage.getItem(STORAGE_TTS_ENGINE_KEY) || 'gemini'; }
+    function getTtsVoice() { return localStorage.getItem(STORAGE_TTS_VOICE_KEY) || 'Kore'; }
 
-    const cameraModal = document.getElementById('cameraModal');
-    const cameraVideo = document.getElementById('cameraVideo');
-    const cameraCanvas = document.getElementById('cameraCanvas');
-    const closeCameraBtn = document.getElementById('closeCameraBtn');
-    const switchCameraBtn = document.getElementById('switchCameraBtn');
-    const capturePhotoBtn = document.getElementById('capturePhotoBtn');
-
-    let attachedImages = [];
-    let draftItems = [];
-    let cameraStream = null;
-    let facingMode = 'environment';
-
-    function setStatus(msg, isError = false) {
-      statusText.textContent = msg || '';
-      statusText.className = 'status' + (isError ? ' error' : '');
+    function syncTtsUi() {
+      const eng = getTtsEngine();
+      const voice = getTtsVoice();
+      ttsToggleBtn.textContent = eng === 'gemini' ? 'TTS: Gemini' : 'TTS: ブラウザ';
+      quickVoiceSelect.value = voice;
+      quickVoiceSelect.disabled = eng !== 'gemini';
     }
 
-    function renderPreview() {
-      previewList.innerHTML = '';
-      attachedImages.forEach((img, idx) => {
-        const card = document.createElement('div');
-        card.className = 'thumb-card';
-        card.innerHTML = `
-          <img src="${img.previewUrl}" alt="添付画像${idx + 1}" />
-          <button type="button" class="thumb-remove" title="削除">×</button>
-        `;
-        card.querySelector('.thumb-remove').onclick = () => {
-          attachedImages.splice(idx, 1);
-          renderPreview();
-        };
-        previewList.appendChild(card);
-      });
+    function todayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    function appendFilesToImages(fileList) {
-      const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
-      if (!files.length) return;
-      files.forEach((file) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const dataUrl = String(reader.result || '');
-          const base64 = dataUrl.split(',')[1] || '';
-          attachedImages.push({
-            name: file.name || 'photo.jpg',
-            mimeType: file.type || 'image/jpeg',
-            base64,
-            previewUrl: dataUrl
-          });
-          renderPreview();
-        };
-        reader.readAsDataURL(file);
-      });
+    function tomorrowIso() {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    async function startCamera() {
-      stopCamera();
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setStatus('このブラウザは直接カメラ起動に非対応のため、「写真を選ぶ」をご利用ください。', true);
-        return;
-      }
+    // バッジ表示は月日のみ（2027-01-02 -> 01-02）
+    function formatMonthDay(iso) {
+      const m = String(iso || '').match(/(\d{2})-(\d{2})$/);
+      return m ? `${m[1]}-${m[2]}` : String(iso || '');
+    }
+
+    function addDays(iso, delta) {
+      const base = iso ? new Date(iso + 'T00:00:00') : new Date();
+      base.setDate(base.getDate() + delta);
+      const min = new Date(todayIso() + 'T00:00:00');
+      const target = base < min ? min : base;
+      return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadLocalTasks() {
       try {
-        cameraStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: facingMode } },
-          audio: false
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_TASKS_KEY) || 'null');
+        if (Array.isArray(parsed)) { tasks = parsed; return; }
+      } catch (e) {}
+      tasks = [];
+    }
+    function saveLocalTasks() { localStorage.setItem(STORAGE_TASKS_KEY, JSON.stringify(tasks)); }
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function syncFromAkariDb() {
+      const url = getGasUrl();
+      if (!url) { syncStatus.textContent = '※右上の「設定」に GAS URL を入れてください'; return; }
+      syncStatus.textContent = 'akari_db を確認中...';
+      try {
+        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=list`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!data || !data.ok || !Array.isArray(data.items)) throw new Error(data?.error || 'list APIエラー');
+        const existing = new Set(tasks.map((t) => t.id));
+        let added = 0;
+        data.items.forEach((it) => {
+          if (existing.has(it.id)) return;
+          tasks.push({
+            id: it.id, parentId: null, order: tasks.length, done: false, source: 'akari_db',
+            kind: it.kind === 'buy' ? 'buy' : 'action',
+            kindLabel: it.kind === 'buy' ? '買うもの' : 'アクション',
+            genre: it.genre || 'その他', subGenre: it.sub_genre || '一般', place: it.place || '未指定',
+            title: it.title || '(無題)', due: it.created_at || todayIso(), rawMemo: it.raw_memo || ''
+          });
+          added++;
         });
-        cameraVideo.srcObject = cameraStream;
-        cameraModal.hidden = false;
+        saveLocalTasks();
+        syncStatus.textContent = added > 0 ? `同期完了（新規 +${added}件 / 合計 ${tasks.length}件）` : `同期完了（最新 / 合計 ${tasks.length}件）`;
+        renderAll();
       } catch (err) {
-        try {
-          cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-          cameraVideo.srcObject = cameraStream;
-          cameraModal.hidden = false;
-        } catch (err2) {
-          setStatus('カメラを起動できませんでした（権限または端末を確認し、「写真を選ぶ」をお使いください）。', true);
+        syncStatus.textContent = '同期エラー: ' + err.message;
+      }
+    }
+
+    async function runAiFormatAndAdd() {
+      const text = inboxInput.value.trim();
+      if (!text) return;
+      const url = getGasUrl();
+      if (!url) { inboxStatus.textContent = '設定から GAS URL を入れてください。'; return; }
+      aiSortBtn.disabled = true;
+      inboxStatus.textContent = 'AIで振り分け中...';
+      try {
+        const res = await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ mode: 'format', memo: text, images: [], comment: '', previousItems: [] })
+        });
+        const data = await res.json();
+        if (!data || !data.ok || !Array.isArray(data.items)) throw new Error(data?.error || 'AI整形エラー');
+        let added = 0;
+        data.items.forEach((it) => {
+          if (it.type === 'lesson' || it.type === 'money') return;
+          const isBuy = it.type === 'buy';
+          tasks.push({
+            id: 'ai_' + Date.now() + '_' + added, parentId: null, order: tasks.length, done: false, source: 'ai',
+            kind: isBuy ? 'buy' : 'action', kindLabel: isBuy ? '買うもの' : 'アクション',
+            genre: it.genre || 'その他', subGenre: it.sub_genre || '一般', place: it.meta || '未指定',
+            title: it.title || text, due: todayIso(), rawMemo: text
+          });
+          added++;
+        });
+        inboxInput.value = '';
+        saveLocalTasks();
+        inboxStatus.textContent = `AI振り分けで ${added}件 追加しました。`;
+        renderAll();
+      } catch (err) {
+        inboxStatus.textContent = 'AI整理エラー: ' + err.message;
+      } finally {
+        aiSortBtn.disabled = false;
+      }
+    }
+
+    function renderBriefing() {
+      const name = getUserName();
+      const prefix = name ? `${name}さん、おはようございます。` : 'おはようございます。';
+      try {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_BRIEF_CACHE_KEY) || 'null');
+        if (cached && cached.date === todayIso() && cached.text) {
+          briefingBox.textContent = `${prefix}${cached.text}`;
+          return;
         }
+      } catch (e) {}
+
+      const openTasks = tasks.filter((t) => !t.done);
+      const tIso = todayIso();
+      const tmIso = tomorrowIso();
+      const todayCount = openTasks.filter((t) => t.due === tIso).length;
+      const tomorrowCount = openTasks.filter((t) => t.due === tmIso).length;
+
+      if (todayCount === 0 && tomorrowCount > 0) {
+        briefingBox.textContent = `${prefix}今日の予定はありませんね。明日の分が${tomorrowCount}件入っているので、今のうちに段取りだけでも見ておきましょうか。`;
+      } else if (todayCount === 0) {
+        briefingBox.textContent = `${prefix}今日の予定はありませんね。お正月気分を楽しみつつ、余裕があれば先の予定を少し前倒ししておきましょうか。`;
+      } else {
+        briefingBox.textContent = `${prefix}今日は${todayCount}件の予定がありますね。無理のない順番で進めていきましょう。`;
       }
     }
 
-    function stopCamera() {
-      if (cameraStream) {
-        cameraStream.getTracks().forEach((t) => t.stop());
-        cameraStream = null;
+    async function generateAiBriefing() {
+      const url = getGasUrl();
+      if (!url) { syncStatus.textContent = '※右上の「設定」に GAS URL を入れてください'; return; }
+      const openTasks = tasks.filter((t) => !t.done);
+      const tIso = todayIso();
+      const tmIso = tomorrowIso();
+      const todayCount = openTasks.filter((t) => t.due === tIso).length;
+      const tomorrowCount = openTasks.filter((t) => t.due === tmIso).length;
+      const summary = openTasks.slice(0, 12).map((t) =>
+        `- [${t.kind === 'buy' ? '買うもの' : 'アクション'}] ${t.title}（場所/分類: ${t.kind === 'buy' ? t.place : t.subGenre} / 期限: ${formatMonthDay(t.due)}）`
+      ).join('\n');
+
+      aiBriefBtn.disabled = true;
+      syncStatus.textContent = 'AIで今日のひと言を作成中...';
+      try {
+        const res = await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ mode: 'briefing', tasksSummary: summary, today: tIso, todayCount, tomorrowCount })
+        });
+        const data = await res.json();
+        if (!data || !data.ok || !data.text) throw new Error(data?.error || '生成エラー');
+        localStorage.setItem(STORAGE_BRIEF_CACHE_KEY, JSON.stringify({ date: tIso, text: data.text }));
+        renderBriefing();
+        syncStatus.textContent = 'AIブリーフィングを作成しました';
+      } catch (err) {
+        syncStatus.textContent = '作成エラー: ' + err.message;
+      } finally {
+        aiBriefBtn.disabled = false;
       }
-      cameraVideo.srcObject = null;
-      cameraModal.hidden = true;
     }
 
-    openCameraBtn.onclick = startCamera;
-    closeCameraBtn.onclick = stopCamera;
-    switchCameraBtn.onclick = () => {
-      facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      startCamera();
+    function pcmBase64ToWavUrl(base64, sampleRate = 24000) {
+      const bin = atob(base64);
+      const pcm = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) pcm[i] = bin.charCodeAt(i);
+      const buf = new ArrayBuffer(44 + pcm.length);
+      const view = new DataView(buf);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF'); view.setUint32(4, 36 + pcm.length, true); writeStr(8, 'WAVE');
+      writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+      writeStr(36, 'data'); view.setUint32(40, pcm.length, true);
+      new Uint8Array(buf, 44).set(pcm);
+      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    }
+
+    function speakWithBrowser(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP'; u.rate = 1.05; u.pitch = 1.08;
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find((v) => v.lang.startsWith('ja') && /Nanami|Haruka|Ayumi|Kyoko|Google 日本語/.test(v.name)) || voices.find((v) => v.lang.startsWith('ja'));
+      if (preferred) u.voice = preferred;
+      window.speechSynthesis.speak(u);
+    }
+
+    document.getElementById('speakBtn').onclick = async () => {
+      const text = briefingBox.textContent.trim();
+      if (!text) return;
+      if (getTtsEngine() === 'browser') { speakWithBrowser(text); return; }
+      const url = getGasUrl();
+      if (!url) { syncStatus.textContent = '※GAS URL未設定のためブラウザ音声で再生'; speakWithBrowser(text); return; }
+      const voiceName = getTtsVoice();
+      const cacheKey = `${todayIso()}_${voiceName}_${text}`;
+      try {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_TTS_CACHE_KEY) || 'null');
+        if (cached && cached.key === cacheKey && cached.base64) {
+          new Audio(pcmBase64ToWavUrl(cached.base64)).play();
+          syncStatus.textContent = '音声を再生中（キャッシュ）';
+          return;
+        }
+      } catch (e) {}
+      const btn = document.getElementById('speakBtn');
+      btn.disabled = true;
+      syncStatus.textContent = `Gemini音声（${voiceName}）を生成中...`;
+      try {
+        const res = await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ mode: 'tts', text, voiceName })
+        });
+        const data = await res.json();
+        if (!data || !data.ok || !data.audio || !data.audio.base64) throw new Error(data?.error || 'TTSエラー');
+        try { localStorage.setItem(STORAGE_TTS_CACHE_KEY, JSON.stringify({ key: cacheKey, base64: data.audio.base64 })); } catch (e) {}
+        new Audio(pcmBase64ToWavUrl(data.audio.base64)).play();
+        syncStatus.textContent = `Gemini音声（${voiceName}）で再生中`;
+      } catch (err) {
+        syncStatus.textContent = 'Gemini TTS失敗のためブラウザ音声に切替: ' + err.message;
+        speakWithBrowser(text);
+      } finally {
+        btn.disabled = false;
+      }
     };
-    capturePhotoBtn.onclick = () => {
-      const w = cameraVideo.videoWidth;
-      const h = cameraVideo.videoHeight;
-      if (!w || !h) return;
-      cameraCanvas.width = w;
-      cameraCanvas.height = h;
-      cameraCanvas.getContext('2d').drawImage(cameraVideo, 0, 0, w, h);
-      const dataUrl = cameraCanvas.toDataURL('image/jpeg', 0.85);
-      const base64 = dataUrl.split(',')[1] || '';
-      attachedImages.push({
-        name: `camera_${Date.now()}.jpg`,
-        mimeType: 'image/jpeg',
-        base64,
-        previewUrl: dataUrl
+
+    ttsToggleBtn.onclick = () => {
+      const next = getTtsEngine() === 'gemini' ? 'browser' : 'gemini';
+      localStorage.setItem(STORAGE_TTS_ENGINE_KEY, next);
+      syncTtsUi();
+    };
+    quickVoiceSelect.onchange = () => {
+      localStorage.setItem(STORAGE_TTS_VOICE_KEY, quickVoiceSelect.value);
+    };
+
+    function getSubKey(task) {
+      if (selectedKind === 'buy') return task.place || '未指定';
+      if (selectedKind === 'action') return task.subGenre || task.place || '一般';
+      return task.place || task.subGenre || '未指定';
+    }
+
+    function renderFilters() {
+      const kinds = [{ id: 'all', label: 'すべて' }, { id: 'action', label: 'アクション' }, { id: 'buy', label: '買うもの' }];
+      kindFilterRow.innerHTML = '';
+      kinds.forEach((k) => {
+        const btn = document.createElement('button');
+        btn.className = 'chip' + (selectedKind === k.id ? ' active' : '');
+        btn.textContent = k.label;
+        btn.onclick = () => { selectedKind = k.id; selectedSub = 'all'; renderAll(); };
+        kindFilterRow.appendChild(btn);
       });
-      renderPreview();
-      stopCamera();
-    };
 
-    pickPhotoBtn.onclick = () => {
-      photoFileInput.value = '';
-      photoFileInput.click();
-    };
-    photoFileInput.onchange = (e) => appendFilesToImages(e.target.files);
+      subFilterLabel.textContent = selectedKind === 'buy' ? '買う場所' : (selectedKind === 'action' ? 'カテゴリ' : '場所・分類');
+      const scoped = tasks.filter((t) => selectedKind === 'all' || t.kind === selectedKind);
+      const subSet = Array.from(new Set(scoped.map(getSubKey).filter(Boolean)));
+      subFilterRow.innerHTML = '';
+      const allBtn = document.createElement('button');
+      allBtn.className = 'chip sub' + (selectedSub === 'all' ? ' active' : '');
+      allBtn.textContent = 'すべて';
+      allBtn.onclick = () => { selectedSub = 'all'; renderAll(); };
+      subFilterRow.appendChild(allBtn);
 
-    micBtn.onclick = () => {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        setStatus('このブラウザは音声入力に対応していません。', true);
-        return;
+      subSet.forEach((val) => {
+        const btn = document.createElement('button');
+        btn.className = 'chip sub' + (selectedSub === val ? ' active' : '');
+        btn.textContent = val;
+        btn.onclick = () => { selectedSub = val; renderAll(); };
+        subFilterRow.appendChild(btn);
+      });
+    }
+
+    function matchesFilter(task) {
+      if (selectedKind !== 'all' && task.kind !== selectedKind) return false;
+      if (selectedSub !== 'all' && getSubKey(task) !== selectedSub) return false;
+      return true;
+    }
+
+    function sortTasks(list) {
+      const copy = list.slice();
+      if (sortMode === 'date') copy.sort((a, b) => String(a.due || '9999-99-99').localeCompare(String(b.due || '9999-99-99')));
+      else copy.sort((a, b) => (a.order || 0) - (b.order || 0));
+      return copy;
+    }
+
+    function commitInlineEdit(task, newValue) {
+      const val = newValue.trim() || '未指定';
+      if (task.kind === 'buy') task.place = val;
+      else { task.subGenre = val; task.place = val; }
+      editingSubTaskId = null;
+      saveLocalTasks();
+      renderAll();
+    }
+
+    function buildTaskCard(task, isChild) {
+      const el = document.createElement('div');
+      el.className = (isChild ? 'child-card' : 'task-card') + (task.done ? ' done' : '');
+      el.draggable = true;
+      el.dataset.id = task.id;
+      el.addEventListener('dragstart', (e) => { draggedId = task.id; e.dataTransfer.effectAllowed = 'move'; e.stopPropagation(); });
+      el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('drag-over'); });
+      el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+      el.addEventListener('drop', (e) => {
+        e.preventDefault(); e.stopPropagation(); el.classList.remove('drag-over');
+        if (!draggedId || draggedId === task.id) return;
+        const dragged = tasks.find((t) => t.id === draggedId);
+        if (!dragged) return;
+        dragged.parentId = isChild ? task.parentId : task.id;
+        saveLocalTasks(); draggedId = null; renderAll();
+      });
+
+      const kindBadgeClass = task.kind === 'buy' ? 'buy' : 'action';
+      const subText = task.kind === 'buy' ? (task.place || '未指定') : (task.subGenre || task.place || '一般');
+      const placeBadgeHtml = editingSubTaskId === task.id
+        ? `<input type="text" class="inline-edit-input" data-edit-input="1" value="${escapeHtml(subText === '未指定' ? '' : subText)}" placeholder="例: 江南 / カインズ" />`
+        : `<span class="badge place" data-edit-trigger="1" title="クリックして場所・カテゴリを変更">${escapeHtml(subText)}</span>`;
+
+      el.innerHTML = `
+        <div class="task-main">
+          <div class="task-left">
+            <span class="drag-handle">≡</span>
+            <input type="checkbox" class="task-check" ${task.done ? 'checked' : ''} />
+            <div class="task-body">
+              <div class="task-title">${escapeHtml(task.title)}</div>
+              <div class="badges">
+                <span class="badge ${kindBadgeClass}">${escapeHtml(task.kindLabel || (task.kind === 'buy' ? '買うもの' : 'アクション'))}</span>
+                ${placeBadgeHtml}
+                <span class="badge date">${escapeHtml(formatMonthDay(task.due))}</span>
+                ${task.source === 'akari_db' ? '<span class="badge remote">akari_db</span>' : ''}
+              </div>
+            </div>
+          </div>
+          <div class="task-controls">
+            <button class="sm" data-delta="-7">-1週</button>
+            <button class="sm" data-delta="-1">-1日</button>
+            <button class="sm" data-delta="1">+1日</button>
+            <button class="sm" data-delta="7">+1週</button>
+            <button class="sm danger" data-del="1">削除</button>
+          </div>
+        </div>
+        ${isChild ? '' : '<div class="hint">≡で上下並び替え / カード本体へドロップで子タスク化 / 場所バッジをクリックで編集</div>'}
+      `;
+
+      const editTrigger = el.querySelector('[data-edit-trigger]');
+      if (editTrigger) editTrigger.onclick = (e) => { e.stopPropagation(); editingSubTaskId = task.id; renderAll(); };
+      const editInput = el.querySelector('[data-edit-input]');
+      if (editInput) {
+        setTimeout(() => { editInput.focus(); editInput.select(); }, 0);
+        editInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') commitInlineEdit(task, editInput.value);
+          if (e.key === 'Escape') { editingSubTaskId = null; renderAll(); }
+        });
+        editInput.addEventListener('blur', () => commitInlineEdit(task, editInput.value));
       }
-      const rec = new SR();
-      rec.lang = 'ja-JP';
-      rec.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        memoInput.value = (memoInput.value ? memoInput.value + ' ' : '') + transcript;
+      el.querySelector('.task-check').onchange = (e) => { task.done = e.target.checked; saveLocalTasks(); renderAll(); };
+      el.querySelectorAll('[data-delta]').forEach((btn) => { btn.onclick = () => { task.due = addDays(task.due, Number(btn.dataset.delta)); saveLocalTasks(); renderAll(); }; });
+      el.querySelector('[data-del]').onclick = () => {
+        if (!confirm(`「${task.title}」を削除しますか？`)) return;
+        tasks = tasks.filter((t) => t.id !== task.id && t.parentId !== task.id);
+        saveLocalTasks(); renderAll();
       };
+      return el;
+    }
+
+    function renderTasks() {
+      const openCount = tasks.filter((t) => !t.done).length;
+      countText.textContent = `未完了 ${openCount} / 全${tasks.length}件`;
+      sortManualBtn.className = 'sm' + (sortMode === 'manual' ? ' dark' : '');
+      sortDateBtn.className = 'sm' + (sortMode === 'date' ? ' dark' : '');
+      const filtered = tasks.filter(matchesFilter);
+      const filteredIds = new Set(filtered.map((t) => t.id));
+      const parents = sortTasks(filtered.filter((t) => !t.parentId || !filteredIds.has(t.parentId)));
+      taskList.innerHTML = '';
+      if (!parents.length) { taskList.innerHTML = '<div class="muted" style="padding:14px;text-align:center;">該当するタスクはありません。</div>'; return; }
+      parents.forEach((p) => {
+        const card = buildTaskCard(p, false);
+        const children = sortTasks(tasks.filter((t) => t.parentId === p.id));
+        if (children.length) {
+          const wrap = document.createElement('div'); wrap.className = 'children-wrap';
+          children.forEach((c) => wrap.appendChild(buildTaskCard(c, true)));
+          card.appendChild(wrap);
+        }
+        taskList.appendChild(card);
+      });
+    }
+
+    function renderAll() { renderFilters(); renderTasks(); renderBriefing(); }
+
+    unparentZone.addEventListener('dragover', (e) => { e.preventDefault(); unparentZone.classList.add('drag-over'); });
+    unparentZone.addEventListener('dragleave', () => unparentZone.classList.remove('drag-over'));
+    unparentZone.addEventListener('drop', (e) => {
+      e.preventDefault(); unparentZone.classList.remove('drag-over');
+      if (!draggedId) return;
+      const t = tasks.find((x) => x.id === draggedId);
+      if (t) { t.parentId = null; saveLocalTasks(); renderAll(); }
+      draggedId = null;
+    });
+
+    document.getElementById('addLocalBtn').onclick = () => {
+      const text = inboxInput.value.trim(); if (!text) return;
+      const isBuy = /買う|購入|買い物|カインズ|ホームセンター|コメリ|ＪＡ|JA/.test(text);
+      const placeMatch = text.match(/(カインズ|コメリ|ホームセンター|畑|水田|ハウス|牧場|江南)/);
+      tasks.push({
+        id: 'local_' + Date.now(), parentId: null, order: tasks.length, done: false, source: 'local',
+        kind: isBuy ? 'buy' : 'action', kindLabel: isBuy ? '買うもの' : 'アクション',
+        genre: isBuy ? 'やること' : '農業', subGenre: isBuy ? '買い物' : '作業・設置',
+        place: placeMatch ? placeMatch[1] : '未指定', title: text, due: todayIso(), rawMemo: text
+      });
+      inboxInput.value = ''; saveLocalTasks(); renderAll();
+    };
+
+    aiSortBtn.onclick = runAiFormatAndAdd;
+    aiBriefBtn.onclick = generateAiBriefing;
+    document.getElementById('sampleBtn').onclick = () => { inboxInput.value = 'カインズでマルチを2本買う'; };
+    document.getElementById('micBtn').onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert('このブラウザは音声入力に対応していません。'); return; }
+      const rec = new SR(); rec.lang = 'ja-JP';
+      rec.onresult = (e) => { inboxInput.value = (inboxInput.value ? inboxInput.value + ' ' : '') + e.results[0][0].transcript; };
       rec.start();
     };
+    document.getElementById('refreshBriefBtn').onclick = () => { localStorage.removeItem(STORAGE_BRIEF_CACHE_KEY); renderBriefing(); };
+    document.getElementById('syncBtn').onclick = syncFromAkariDb;
+    sortManualBtn.onclick = () => { sortMode = 'manual'; renderAll(); };
+    sortDateBtn.onclick = () => { sortMode = 'date'; renderAll(); };
 
-    clearBtn.onclick = () => {
-      memoInput.value = '';
-      attachedImages = [];
-      draftItems = [];
-      draftSection.hidden = true;
-      renderPreview();
-      setStatus('');
+    document.getElementById('settingsBtn').onclick = () => {
+      gasUrlInput.value = getGasUrl(); userNameInput.value = getUserName();
+      ttsEngineSelect.value = getTtsEngine(); ttsVoiceSelect.value = getTtsVoice();
+      settingsModal.classList.add('open');
+    };
+    document.getElementById('closeSettingsBtn').onclick = () => settingsModal.classList.remove('open');
+    document.getElementById('saveSettingsBtn').onclick = () => {
+      localStorage.setItem(STORAGE_GAS_URL_KEY, gasUrlInput.value.trim());
+      localStorage.setItem(STORAGE_USER_NAME_KEY, userNameInput.value.trim());
+      localStorage.setItem(STORAGE_TTS_ENGINE_KEY, ttsEngineSelect.value);
+      localStorage.setItem(STORAGE_TTS_VOICE_KEY, ttsVoiceSelect.value);
+      settingsModal.classList.remove('open');
+      syncTtsUi(); renderBriefing(); syncFromAkariDb();
     };
 
-    function renderDrafts() {
-      draftList.innerHTML = '';
-      draftItems.forEach((it, idx) => {
-        const wrap = document.createElement('div');
-        wrap.className = 'draft-item';
-        const genreOpts = GENRES.map((g) => `<option value="${g}" ${it.genre === g ? 'selected' : ''}>${g}</option>`).join('');
-        const subOpts = SUB_GENRES.map((s) => `<option value="${s}" ${it.sub_genre === s ? 'selected' : ''}>${s}</option>`).join('');
-        wrap.innerHTML = `
-          <div class="draft-top">
-            <strong>案 ${idx + 1}（${it.label || it.type}）</strong>
-            <button type="button" class="danger" style="padding:4px 10px; font-size:12px;">削除</button>
-          </div>
-          <div class="draft-grid">
-            <select data-field="type">
-              <option value="action" ${it.type === 'action' ? 'selected' : ''}>アクション</option>
-              <option value="buy" ${it.type === 'buy' ? 'selected' : ''}>買うもの</option>
-              <option value="money" ${it.type === 'money' ? 'selected' : ''}>購入・収支</option>
-              <option value="lesson" ${it.type === 'lesson' ? 'selected' : ''}>教訓・学習</option>
-            </select>
-            <input type="text" data-field="meta" value="${(it.meta || '').replace(/"/g, '&quot;')}" placeholder="場所・金額・期限" />
-            <select data-field="genre">${genreOpts}</select>
-            <select data-field="sub_genre">${subOpts}</select>
-          </div>
-          <input type="text" data-field="title" value="${(it.title || '').replace(/"/g, '&quot;')}" placeholder="要点" />
-        `;
-        wrap.querySelector('.danger').onclick = () => {
-          draftItems.splice(idx, 1);
-          renderDrafts();
-        };
-        wrap.querySelectorAll('[data-field]').forEach((el) => {
-          const field = el.dataset.field;
-          const onChange = () => {
-            draftItems[idx][field] = el.value;
-            if (field === 'type') {
-              const map = { action: 'アクション', buy: '買うもの', money: '購入・収支', lesson: '教訓・学習' };
-              draftItems[idx].label = map[el.value] || el.value;
-            }
-          };
-          el.addEventListener('change', onChange);
-          el.addEventListener('input', onChange);
-        });
-        draftList.appendChild(wrap);
-      });
-    }
-
-    async function callGas(body) {
-      const res = await fetch(GAS_WEB_APP_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(body)
-      });
-      return res.json();
-    }
-
-    async function runFormat(comment = '') {
-      const memo = memoInput.value.trim();
-      if (!memo && attachedImages.length === 0) {
-        setStatus('メモを入力するか、写真を追加してください。', true);
-        return;
-      }
-      formatBtn.disabled = true;
-      reformatBtn.disabled = true;
-      setStatus('AIで整形中...');
-      try {
-        const data = await callGas({
-          mode: 'format',
-          memo,
-          images: attachedImages.map((img) => ({ base64: img.base64, mimeType: img.mimeType })),
-          comment,
-          previousItems: comment ? draftItems : []
-        });
-        if (!data || !data.ok || !Array.isArray(data.items)) {
-          throw new Error(data?.error || '整形に失敗しました');
-        }
-        draftItems = data.items;
-        renderDrafts();
-        draftSection.hidden = false;
-        setStatus(`整形完了（${draftItems.length}件）`);
-      } catch (err) {
-        setStatus('整形エラー: ' + err.message, true);
-      } finally {
-        formatBtn.disabled = false;
-        reformatBtn.disabled = false;
-      }
-    }
-
-    formatBtn.onclick = () => runFormat('');
-    reformatBtn.onclick = () => runFormat(reformatComment.value.trim());
-    backBtn.onclick = () => { draftSection.hidden = true; };
-
-    commitBtn.onclick = async () => {
-      if (!draftItems.length) return;
-      commitBtn.disabled = true;
-      setStatus('書き込み中...');
-      try {
-        const data = await callGas({
-          mode: 'commit',
-          items: draftItems,
-          images: attachedImages.map((img) => ({ base64: img.base64, mimeType: img.mimeType })),
-          rawMemo: memoInput.value.trim()
-        });
-        if (!data || !data.ok) throw new Error(data?.error || '書き込みに失敗しました');
-        setStatus(`書き込み完了（batchId: ${data.saved?.batchId || ''} / ${data.saved?.count || draftItems.length}件）`);
-        draftSection.hidden = true;
-        draftItems = [];
-        attachedImages = [];
-        memoInput.value = '';
-        reformatComment.value = '';
-        renderPreview();
-      } catch (err) {
-        setStatus('書き込みエラー: ' + err.message, true);
-      } finally {
-        commitBtn.disabled = false;
-      }
-    };
+    loadLocalTasks();
+    syncTtsUi();
+    renderAll();
+    syncFromAkariDb();
   </script>
 </body>
 </html>
