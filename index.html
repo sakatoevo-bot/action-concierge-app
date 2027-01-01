@@ -3,920 +3,856 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>あかりコンシェルジュ｜アクション管理</title>
+  <title>あかりコンシェルジュ</title>
   <style>
     :root {
-      --bg: #f6f7f9;
+      --bg: #f6f7f5;
       --card: #ffffff;
-      --ink: #1f2937;
-      --muted: #6b7280;
-      --accent: #16a34a;
-      --accent-soft: #dcfce7;
-      --border: #e5e7eb;
-      --warn: #d97706;
+      --ink: #222624;
+      --muted: #66706b;
+      --line: #dfe5e0;
+      --accent: #1b8f4c;
+      --accent-soft: #e8f7ee;
+      --action-bg: #eef2ff;
+      --action-ink: #344a9e;
+      --buy-bg: #fff4e5;
+      --buy-ink: #9c5a00;
+      --place-bg: #f2f4f3;
+      --place-ink: #3c4641;
+      --date-bg: #fff7db;
+      --date-ink: #8a6400;
+      --danger: #b42318;
+      --shadow: 0 2px 8px rgba(16, 24, 20, 0.05);
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
       background: var(--bg);
       color: var(--ink);
       line-height: 1.5;
     }
+
     header {
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 20;
       background: #fff;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--line);
       padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
-    header h1 { margin: 0; font-size: 17px; }
-    .container { max-width: 860px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    main {
+      max-width: 820px;
+      margin: 18px auto 64px;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
     .card {
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
       padding: 16px;
+      box-shadow: var(--shadow);
     }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .briefing-box {
+      background: #dcfce7;
+      border: 1px solid #b7efc9;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: #14432a;
+      margin-bottom: 12px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .between {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
     button {
-      border: 1px solid var(--border);
+      font: inherit;
+      font-size: 13px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
       background: #fff;
       color: var(--ink);
-      padding: 8px 12px;
-      border-radius: 8px;
+      padding: 7px 12px;
       cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: #f2f5f3; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover { background: #15753d; }
+    button.dark {
+      background: #141916;
+      border-color: #141916;
+      color: #fff;
+      font-weight: 600;
+    }
+    button.sm {
+      font-size: 12px;
+      padding: 4px 8px;
+    }
+    button.danger {
+      color: var(--danger);
+      border-color: #f0d0ce;
+    }
+    button.danger:hover { background: #fef2f2; }
+
+    textarea, input[type="text"], input[type="date"] {
+      font: inherit;
       font-size: 14px;
-    }
-    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-    button.small { padding: 4px 8px; font-size: 12px; }
-    button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
-    textarea, input, select {
-      width: 100%;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 14px;
-      font-family: inherit;
-    }
-    textarea { min-height: 92px; resize: vertical; }
-    .briefing-box {
-      background: var(--accent-soft);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 10px;
-      font-size: 15px;
-    }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .detach-zone {
-      border: 2px dashed var(--border);
+      border: 1px solid var(--line);
       border-radius: 10px;
       padding: 10px 12px;
-      margin-bottom: 10px;
-      text-align: center;
-      font-size: 13px;
-      color: var(--muted);
-      background: #fafafa;
-      transition: background .15s, border-color .15s;
-    }
-    .detach-zone.drag-over {
-      border-color: var(--accent);
-      background: var(--accent-soft);
+      width: 100%;
+      background: #fff;
       color: var(--ink);
     }
-    .task-item {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 8px;
-      background: #fff;
-      transition: border-color .15s, background .15s;
+    textarea { min-height: 82px; resize: vertical; margin-bottom: 10px; }
+
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
     }
-    .task-item.drag-over {
-      border: 2px dashed var(--accent);
-      background: #f0fdf4;
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
     }
-    .task-head {
+
+    /* 2段フィルタ */
+    .filter-group {
+      margin-top: 10px;
       display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      align-items: flex-start;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .filter-row {
+      display: flex;
       flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      min-width: 66px;
+    }
+    .chip {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .chip.active {
+      background: #141916;
+      border-color: #141916;
+      color: #fff;
+      font-weight: 600;
+    }
+    .chip.sub.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* ドロップゾーン（親子解除） */
+    .unparent-zone {
+      margin: 12px 0;
+      padding: 10px;
+      border: 1.5px dashed #cfd7d2;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      background: #fafbfa;
+    }
+    .unparent-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #14432a;
+    }
+
+    /* タスクカード */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .task-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fff;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .task-card.drag-over {
+      border-color: var(--accent);
+      background: #f2fbf6;
+    }
+    .task-card.done .task-title {
+      text-decoration: line-through;
+      color: var(--muted);
     }
     .task-main {
-      display: grid;
-      grid-template-columns: 20px 22px 1fr;
-      column-gap: 8px;
-      align-items: start;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .task-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      min-width: 0;
       flex: 1;
-      min-width: 240px;
     }
     .drag-handle {
       cursor: grab;
-      color: var(--muted);
-      font-size: 16px;
-      line-height: 1.2;
+      color: #8b9590;
+      font-size: 15px;
+      line-height: 1.4;
       user-select: none;
-      text-align: center;
+      padding: 0 2px;
     }
-    .task-main input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      margin: 2px 0 0;
+    .task-check {
+      width: 17px;
+      height: 17px;
+      margin-top: 3px;
       cursor: pointer;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+    .task-body {
+      min-width: 0;
+      flex: 1;
+    }
+    .task-title {
+      font-size: 15px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 5px;
     }
     .badge {
-      display: inline-block;
       font-size: 11px;
       padding: 2px 8px;
       border-radius: 999px;
-      background: #eef2ff;
-      color: #3730a3;
-      margin-right: 4px;
-      margin-bottom: 2px;
+      font-weight: 600;
     }
-    .badge.date-badge { background: #fef3c7; color: #92400e; }
-    .subtasks {
-      margin-top: 10px;
-      margin-left: 30px;
-      padding-left: 12px;
-      border-left: 2px solid var(--border);
-      display: grid;
-      gap: 6px;
-    }
-    .subtask-row {
+    .badge.action { background: var(--action-bg); color: var(--action-ink); }
+    .badge.buy { background: var(--buy-bg); color: var(--buy-ink); }
+    .badge.place { background: var(--place-bg); color: var(--place-ink); }
+    .badge.date { background: var(--date-bg); color: var(--date-ink); }
+    .badge.remote { background: #e8f7ee; color: #15753d; }
+
+    .task-controls {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .hint {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #7c8781;
+      padding-left: 26px;
+    }
+
+    /* 子タスク */
+    .children-wrap {
+      margin-top: 10px;
+      margin-left: 26px;
+      padding-left: 10px;
+      border-left: 2px solid #dfe5e0;
+      display: flex;
+      flex-direction: column;
       gap: 8px;
-      padding: 4px 6px;
-      border-radius: 6px;
-      background: #f9fafb;
-      cursor: grab;
     }
-    .subtask {
-      display: grid;
-      grid-template-columns: 20px 1fr;
-      column-gap: 8px;
-      align-items: start;
-      font-size: 14px;
-      cursor: pointer;
-      flex: 1;
-      min-width: 0;
+    .child-card {
+      border: 1px solid #e5ebe6;
+      border-radius: 10px;
+      padding: 9px 10px;
+      background: #fbfcfb;
     }
-    .subtask input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      margin: 2px 0 0;
-      cursor: pointer;
-    }
-    .done { text-decoration: line-through; color: var(--muted); }
-    .draft-card { border: 1px dashed var(--warn); background: #fffbeb; border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+
+    /* 設定モーダル */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,.45);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
-    .modal { background: #fff; border-radius: 12px; max-width: 560px; width: 100%; padding: 20px; display: grid; gap: 12px; max-height: 90vh; overflow: auto; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .status-msg { font-size: 13px; color: var(--muted); min-height: 18px; }
-    .drag-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 520px;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+    }
+    .modal h2 { margin: 0 0 10px; font-size: 16px; }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      .task-main { flex-direction: column; }
+      .task-controls { padding-left: 26px; }
+    }
   </style>
 </head>
 <body>
   <header>
     <h1>あかりコンシェルジュ</h1>
-    <div class="row">
-      <button id="openSettingsBtn">設定・音声</button>
+    <div class="header-actions">
+      <button id="syncBtn" class="sm">🔄 akari_db同期</button>
+      <button id="settingsBtn" class="sm">設定</button>
     </div>
   </header>
 
-  <main class="container">
+  <main>
+    <!-- おはようブリーフィング -->
     <section class="card">
-      <div class="briefing-box" id="briefingText">読み込み中...</div>
+      <div id="briefingBox" class="briefing-box"></div>
       <div class="row">
-        <button class="primary" id="playBriefingBtn">おはよう（音声再生）</button>
-        <button id="refreshBriefingBtn">ブリーフィング更新</button>
-        <span class="status-msg" id="ttsStatus"></span>
+        <button id="speakBtn" class="primary">おはよう（音声再生）</button>
+        <button id="refreshBriefBtn">ブリーフィング更新</button>
+        <span id="syncStatus" class="muted"></span>
       </div>
     </section>
 
+    <!-- なんでもインボックス -->
     <section class="card">
-      <h2 style="margin:0 0 8px;font-size:16px;">なんでもインボックス（音声・テキスト）</h2>
-      <textarea id="rawInput" placeholder="例：そろそろカインズでトマトの鉢を買わなきゃ。1週間後にトマトを植えるから、苗を水につけて活力液につけてマルチに穴あけて支柱を立てる。教訓：支柱は斜めに差すと強い。"></textarea>
-      <div class="row" style="margin-top:8px;">
-        <button id="voiceInputBtn">音声入力</button>
+      <h2 class="section-title" style="margin-bottom:8px;">なんでもインボックス（音声・テキスト）</h2>
+      <textarea id="inboxInput" placeholder="例：そろそろカインズでトマトの鉢を買わなきゃ。1週間後にトマトを植えるから、苗を水につけて活力液につけてマルチに穴あけて支柱を立てる。"></textarea>
+      <div class="row">
+        <button id="micBtn">音声入力</button>
         <button id="sampleBtn">サンプル音声を入れる</button>
-        <button class="primary" id="parseBtn">AIで整理する（枠消費0）</button>
+        <button id="addLocalBtn" class="primary">ローカルで追加（枠消費0）</button>
       </div>
-      <div id="draftArea" style="margin-top:12px;"></div>
     </section>
 
+    <!-- アクション・買うもの一覧 -->
     <section class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
-        <h2 style="margin:0;font-size:16px;">アクション一覧</h2>
+      <div class="between">
+        <h2 class="section-title">アクション・買うもの一覧</h2>
         <div class="row">
-          <button class="small" id="sortManualBtn">手動順</button>
-          <button class="small" id="sortDateBtn">納期順（早い順）</button>
-          <span class="muted" id="progressSummary"></span>
+          <button id="sortManualBtn" class="sm dark">手動順</button>
+          <button id="sortDateBtn" class="sm">納期順（早い順）</button>
+          <span id="countText" class="muted"></span>
         </div>
       </div>
-      <div class="tabs" id="locationTabs"></div>
-      <div class="detach-zone" id="detachZone">
-        子タスクをここへドラッグすると、親子を解除して独立したアクションに戻せます
+
+      <!-- 2段フィルタ：大分類 → カテゴリ／買う場所 -->
+      <div class="filter-group">
+        <div class="filter-row">
+          <span class="filter-label">大分類</span>
+          <div id="kindFilterRow" class="filter-row"></div>
+        </div>
+        <div class="filter-row">
+          <span id="subFilterLabel" class="filter-label">場所・分類</span>
+          <div id="subFilterRow" class="filter-row"></div>
+        </div>
       </div>
-      <div id="taskList"></div>
+
+      <div id="unparentZone" class="unparent-zone">
+        子タスクをここへドラッグすると、親子を解除して独立したタスクに戻せます
+      </div>
+
+      <div id="taskList" class="task-list"></div>
     </section>
   </main>
 
-  <div class="modal-backdrop" id="settingsModal">
+  <!-- 設定モーダル -->
+  <div id="settingsModal" class="modal-backdrop">
     <div class="modal">
-      <h2 style="margin:0;font-size:17px;">設定・音声（あかり）</h2>
-      <label>呼びかけ名（下の名前のみ・localStorageに保存）
-        <input type="text" id="callName" placeholder="例：たろう（空欄なら名前なし）" />
-      </label>
-      <label>呼びかけ名の読み上げ方式
-        <select id="nameMode">
-          <option value="local_split">名前だけ端末内音声（外部非送信・声は別）</option>
-          <option value="gemini_unified">同じ声で一体再生（自然・無料枠はAPI送信）</option>
-          <option value="none">名前を呼ばない</option>
-        </select>
-      </label>
-      <label>音声エンジン（本文用）
-        <select id="ttsEngine">
-          <option value="gemini">Gemini API（無料枠TTS・推奨）</option>
-          <option value="browser">ブラウザ標準音声（完全ローカル）</option>
-        </select>
-      </label>
-      <label>Gemini API キー（この端末の localStorage のみに保存）
-        <input type="password" id="geminiApiKey" placeholder="AIza..." />
-      </label>
-      <label>TTSモデル
-        <select id="ttsModel">
-          <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts</option>
-          <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts</option>
-        </select>
-      </label>
-      <label>ボイス名
-        <input type="text" id="ttsVoice" value="Kore" />
-      </label>
-      <label>話し方スタイル指示
-        <input type="text" id="ttsStyle" />
-      </label>
-      <label>ブラウザ音声（フォールバック／ローカル用）
-        <select id="browserVoice"></select>
-      </label>
-      <div class="row">
-        <label style="flex:1;">速度 <input type="range" id="ttsRate" min="0.7" max="1.3" step="0.05" value="1.0" /></label>
-        <label style="flex:1;">高さ <input type="range" id="ttsPitch" min="0.8" max="1.3" step="0.05" value="1.05" /></label>
+      <h2>設定（akari_db 連携）</h2>
+      <div class="field">
+        <label for="gasUrlInput">GAS ウェブアプリURL（akaribox の index.html 413行目と同じ）</label>
+        <input id="gasUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
-      <label>マニュアル作成アプリ連携 Webhook URL（任意）
-        <input type="url" id="manualWebhookUrl" placeholder="https://script.google.com/macros/s/.../exec" />
-      </label>
-      <div class="row" style="justify-content:space-between;">
-        <button id="testTtsBtn">テスト再生</button>
-        <div class="row">
-          <button id="closeSettingsBtn">閉じる</button>
-          <button class="primary" id="saveSettingsBtn">保存</button>
-        </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="closeSettingsBtn">閉じる</button>
+        <button id="saveSettingsBtn" class="primary">保存して同期</button>
       </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEYS = {
-      tasks: "akari_tasks_v1",
-      settings: "akari_tts_settings_v1"
-    };
+    // ★ akaribox の index.html（413行目）と同じ最新URLをここに貼ると、最初から自動同期されます
+    const DEFAULT_GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwDyufYSRmlG8k2Rmo2pas5qUAsb1ADahg4tgvGwfRakNxLDrVH6yuJ7KlVK6QbPbevFg/exec';
+    const STORAGE_TASKS_KEY = 'akari_concierge_tasks_v2';
+    const STORAGE_GAS_URL_KEY = 'akari_concierge_gas_url_v1';
 
-    const DEFAULT_SETTINGS = {
-      callName: "",
-      nameMode: "local_split", // "local_split" | "gemini_unified" | "none"
-      engine: "gemini",
-      geminiApiKey: "",
-      model: "gemini-3.8-flash-lite-tts",
-      voice: "Kore",
-      style: "27歳の明るく親しみやすい女性パートナーのように、ハキハキと自然な口調で読み上げてください。",
-      browserVoiceName: "",
-      rate: 1.0,
-      pitch: 1.05,
-      manualWebhookUrl: ""
-    };
+    let tasks = [];
+    let sortMode = 'manual';      // 'manual' | 'date'
+    let selectedKind = 'all';     // 'all' | 'action' | 'buy'
+    let selectedSub = 'all';      // カテゴリ or 場所
+    let draggedId = null;
 
-    let state = {
-      tasks: [],
-      drafts: [],
-      activeLocation: "すべて",
-      sortMode: "manual", // "manual" | "date"
-      settings: { ...DEFAULT_SETTINGS }
-    };
+    const briefingBox = document.getElementById('briefingBox');
+    const syncStatus = document.getElementById('syncStatus');
+    const inboxInput = document.getElementById('inboxInput');
+    const taskList = document.getElementById('taskList');
+    const kindFilterRow = document.getElementById('kindFilterRow');
+    const subFilterRow = document.getElementById('subFilterRow');
+    const subFilterLabel = document.getElementById('subFilterLabel');
+    const countText = document.getElementById('countText');
+    const unparentZone = document.getElementById('unparentZone');
+    const sortManualBtn = document.getElementById('sortManualBtn');
+    const sortDateBtn = document.getElementById('sortDateBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const gasUrlInput = document.getElementById('gasUrlInput');
 
-    let currentAudioUrl = null;
-    let dragPayload = null;
-
-    function loadState() {
-      try {
-        state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || "{}") };
-      } catch {}
-      try {
-        const savedTasks = JSON.parse(localStorage.getItem(STORAGE_KEYS.tasks) || "null");
-        if (Array.isArray(savedTasks)) {
-          state.tasks = savedTasks;
-        } else {
-          state.tasks = [
-            {
-              id: "ACT-1",
-              type: "買い物",
-              category: "ホームセンター",
-              location: "カインズ",
-              dueDate: todayOffset(0),
-              title: "トマトの鉢を買う",
-              done: false,
-              subtasks: []
-            },
-            {
-              id: "ACT-2",
-              type: "アクション",
-              category: "農業系",
-              location: "畑",
-              dueDate: todayOffset(7),
-              title: "トマトを植える",
-              done: false,
-              subtasks: [
-                { id: "SUB-1", title: "苗をしっかり水につける", dueDate: todayOffset(6), done: false },
-                { id: "SUB-2", title: "活力液につける", dueDate: todayOffset(6), done: false },
-                { id: "SUB-3", title: "マルチに穴を開ける", dueDate: todayOffset(7), done: false },
-                { id: "SUB-4", title: "支柱を立てる", dueDate: todayOffset(7), done: false }
-              ]
-            }
-          ];
-          saveTasks();
-        }
-      } catch {
-        state.tasks = [];
-      }
+    function getGasUrl() {
+      return (localStorage.getItem(STORAGE_GAS_URL_KEY) || DEFAULT_GAS_WEB_APP_URL || '').trim();
     }
 
-    function saveTasks() { localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(state.tasks)); }
-    function saveSettings() { localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings)); }
-
-    function todayIso() { return new Date().toISOString().slice(0, 10); }
-    function todayOffset(days) {
+    function todayIso() {
       const d = new Date();
-      d.setDate(d.getDate() + days);
-      return d.toISOString().slice(0, 10);
-    }
-    function formatDateJp(iso) {
-      const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(iso || ""));
-      if (!m) return iso || "";
-      return `${Number(m[2])}月${Number(m[3])}日`;
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
-    // 親子がある場合の納期レンジ（最小〜最大）とソート基準日
-    function getTaskDateInfo(task) {
-      const dates = [];
-      if (task.dueDate) dates.push(task.dueDate);
-      if (Array.isArray(task.subtasks)) {
-        task.subtasks.forEach(s => { if (s.dueDate) dates.push(s.dueDate); });
-      }
-      if (!dates.length) return { min: "9999-12-31", max: "", label: "-" };
-      dates.sort();
-      const min = dates[0];
-      const max = dates[dates.length - 1];
-      return {
-        min,
-        max,
-        label: min === max ? min : `${min}〜${max}`
-      };
+    function addDays(iso, delta) {
+      const base = iso ? new Date(iso + 'T00:00:00') : new Date();
+      base.setDate(base.getDate() + delta);
+      const min = new Date(todayIso() + 'T00:00:00');
+      const target = base < min ? min : base;
+      const y = target.getFullYear();
+      const m = String(target.getMonth() + 1).padStart(2, '0');
+      const day = String(target.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
-    function naturalizeActionPhrase(title) {
-      let t = String(title || "").trim();
-      t = t.replace(/^そろそろ[^で]+で/, "").trim();
-      if (/を(買う|買ってくる)$/.test(t)) return t.replace(/を(買う|買ってくる)$/, "を買っておいたほうがいい");
-      if (/を買う$/.test(t)) return t.replace(/を買う$/, "を買っておいたほうがいい");
-      if (/(買わなきゃ|買う必要がある)$/.test(t)) return t.replace(/(買わなきゃ|買う必要がある)$/, "を買っておいたほうがいい");
-      if (/を植える$/.test(t)) return t.replace(/を植える$/, "を植える予定");
-      return `${t}の段取りがある`;
-    }
-
-    function normalizeForSpeech(text) {
-      return text
-        .replace(/(\d{4})-(\d{1,2})-(\d{1,2})/g, (_, _y, m, d) => `${Number(m)}月${Number(d)}日`)
-        .replace(/[【】\[\]（）()]/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    function buildBriefingBody() {
-      const pending = state.tasks.filter(t => !t.done);
-      if (!pending.length) return "おはようございます。未完了のアクションはありません。今日も無理なくいきましょう。";
-      const buy = pending.find(t => t.type === "買い物");
-      const upcoming = pending.find(t => t.type !== "買い物");
-      const parts = ["おはようございます。今日の予定をお知らせしますね。"];
-      if (buy) {
-        const loc = buy.location ? `${buy.location}で、` : "";
-        parts.push(`そろそろ${loc}${naturalizeActionPhrase(buy.title)}みたいです。`);
-      }
-      if (upcoming) {
-        const info = getTaskDateInfo(upcoming);
-        const when = info.min !== "9999-12-31" ? formatDateJp(info.min) : "";
-        parts.push(`${when ? `${when}頃に` : ""}「${upcoming.title}」があるので、準備も確認しておきましょう。`);
-      }
-      return parts.join(" ");
-    }
-
-    function buildDisplayBriefing() {
-      const name = (state.settings.callName || "").trim();
-      const body = buildBriefingBody();
-      if (state.settings.nameMode === "none" || !name) return body;
-      return `${name}さん、${body}`;
-    }
-
-    async function fetchGeminiTtsWav(text, settings) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(settings.model)}:generateContent?key=${encodeURIComponent(settings.geminiApiKey)}`;
-      const body = {
-        contents: [{ parts: [{ text, speech_metadata: { style: settings.style } }] }],
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: { voiceConfig: { voice: settings.voice } }
-        }
-      };
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
-      if (!part) throw new Error("inlineDataなし");
-      const bin = atob(part.inlineData.data);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return new Blob([bytes], { type: part.inlineData.mimeType || "audio/wav" });
-    }
-
-    function speakBrowserAsync(text, settings) {
-      return new Promise(resolve => {
-        if (!("speechSynthesis" in window) || !text) { resolve(); return; }
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = "ja-JP";
-        u.rate = Number(settings.rate) || 1.0;
-        u.pitch = Number(settings.pitch) || 1.05;
-        const voices = window.speechSynthesis.getVoices();
-        const chosen = voices.find(v => v.name === settings.browserVoiceName) || voices.find(v => v.lang.startsWith("ja"));
-        if (chosen) u.voice = chosen;
-        u.onend = () => resolve();
-        u.onerror = () => resolve();
-        window.speechSynthesis.speak(u);
-      });
-    }
-
-    async function speakAkari(bodyText) {
-      const statusEl = document.getElementById("ttsStatus");
-      const s = state.settings;
-      const name = (s.callName || "").trim();
-      let textToSend = normalizeForSpeech(bodyText);
-      if (!textToSend) return;
-
-      if (s.nameMode === "local_split" && name) {
-        statusEl.textContent = "呼びかけ名（ローカル）再生中...";
-        await speakBrowserAsync(`${name}さん、`, s);
-      } else if (s.nameMode === "gemini_unified" && name) {
-        textToSend = normalizeForSpeech(`${name}さん、${bodyText}`);
-      }
-
-      if (s.engine === "gemini" && s.geminiApiKey) {
-        const cacheKey = `tts_cache:${s.model}:${s.voice}:${textToSend}`;
-        try {
-          statusEl.textContent = "Gemini音声を生成中...";
-          let dataUrl = sessionStorage.getItem(cacheKey);
-          if (!dataUrl) {
-            const blob = await fetchGeminiTtsWav(textToSend, s);
-            dataUrl = await new Promise((resolve, reject) => {
-              const r = new FileReader();
-              r.onload = () => resolve(r.result);
-              r.onerror = reject;
-              r.readAsDataURL(blob);
-            });
-            try { sessionStorage.setItem(cacheKey, dataUrl); } catch {}
+    function loadLocalTasks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_TASKS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            tasks = parsed;
+            return;
           }
-          if (currentAudioUrl && currentAudioUrl.startsWith("blob:")) URL.revokeObjectURL(currentAudioUrl);
-          currentAudioUrl = dataUrl;
-          const audio = new Audio(dataUrl);
-          await audio.play();
-          statusEl.textContent = s.nameMode === "gemini_unified" ? "Gemini一体音声で再生中" : "Gemini TTSで再生中";
-          return;
-        } catch (err) {
-          console.warn("Gemini TTS fallback:", err);
-          statusEl.textContent = "Gemini失敗 → ブラウザ音声";
         }
+      } catch (e) {}
+      tasks = [];
+    }
+
+    function saveLocalTasks() {
+      localStorage.setItem(STORAGE_TASKS_KEY, JSON.stringify(tasks));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // akari_db (?action=list) から actions / shopping を取得してマージ
+    async function syncFromAkariDb() {
+      const url = getGasUrl();
+      if (!url) {
+        syncStatus.textContent = '※右上の「設定」に GAS URL を入れると akari_db と自動同期します';
+        return;
+      }
+      syncStatus.textContent = 'akari_db を確認中...';
+      try {
+        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=list`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!data || !data.ok || !Array.isArray(data.items)) {
+          throw new Error(data?.error || 'list APIの応答が不正です');
+        }
+
+        const existingById = new Map(tasks.map((t) => [t.id, t]));
+        let added = 0;
+
+        data.items.forEach((it) => {
+          if (existingById.has(it.id)) return;
+          tasks.push({
+            id: it.id,
+            parentId: null,
+            order: tasks.length,
+            done: false,
+            source: 'akari_db',
+            kind: it.kind === 'buy' ? 'buy' : 'action',
+            kindLabel: it.kind === 'buy' ? '買うもの' : 'アクション',
+            genre: it.genre || 'その他',
+            subGenre: it.sub_genre || '一般',
+            place: it.place || '未指定',
+            title: it.title || '(無題)',
+            due: it.created_at || todayIso(),
+            rawMemo: it.raw_memo || ''
+          });
+          added++;
+        });
+
+        saveLocalTasks();
+        syncStatus.textContent = added > 0
+          ? `同期完了（新規 +${added}件 / 合計 ${tasks.length}件）`
+          : `同期完了（最新です / 合計 ${tasks.length}件）`;
+        renderAll();
+      } catch (err) {
+        syncStatus.textContent = '同期エラー: ' + err.message;
+      }
+    }
+
+    function getSubKey(task) {
+      if (selectedKind === 'buy') return task.place || '未指定';
+      if (selectedKind === 'action') return task.subGenre || task.place || '一般';
+      return task.place || task.subGenre || '未指定';
+    }
+
+    function renderFilters() {
+      const kinds = [
+        { id: 'all', label: 'すべて' },
+        { id: 'action', label: 'アクション' },
+        { id: 'buy', label: '買うもの' }
+      ];
+      kindFilterRow.innerHTML = '';
+      kinds.forEach((k) => {
+        const btn = document.createElement('button');
+        btn.className = 'chip' + (selectedKind === k.id ? ' active' : '');
+        btn.textContent = k.label;
+        btn.onclick = () => {
+          selectedKind = k.id;
+          selectedSub = 'all';
+          renderAll();
+        };
+        kindFilterRow.appendChild(btn);
+      });
+
+      subFilterLabel.textContent = selectedKind === 'buy' ? '買う場所' : (selectedKind === 'action' ? 'カテゴリ' : '場所・分類');
+      const scoped = tasks.filter((t) => selectedKind === 'all' || t.kind === selectedKind);
+      const subSet = Array.from(new Set(scoped.map(getSubKey).filter(Boolean)));
+
+      subFilterRow.innerHTML = '';
+      const allBtn = document.createElement('button');
+      allBtn.className = 'chip sub' + (selectedSub === 'all' ? ' active' : '');
+      allBtn.textContent = 'すべて';
+      allBtn.onclick = () => {
+        selectedSub = 'all';
+        renderAll();
+      };
+      subFilterRow.appendChild(allBtn);
+
+      subSet.forEach((val) => {
+        const btn = document.createElement('button');
+        btn.className = 'chip sub' + (selectedSub === val ? ' active' : '');
+        btn.textContent = val;
+        btn.onclick = () => {
+          selectedSub = val;
+          renderAll();
+        };
+        subFilterRow.appendChild(btn);
+      });
+    }
+
+    function matchesFilter(task) {
+      if (selectedKind !== 'all' && task.kind !== selectedKind) return false;
+      if (selectedSub !== 'all' && getSubKey(task) !== selectedSub) return false;
+      return true;
+    }
+
+    function sortTasks(list) {
+      const copy = list.slice();
+      if (sortMode === 'date') {
+        copy.sort((a, b) => String(a.due || '9999-99-99').localeCompare(String(b.due || '9999-99-99')));
       } else {
-        statusEl.textContent = "ブラウザ音声で再生";
+        copy.sort((a, b) => (a.order || 0) - (b.order || 0));
       }
-      await speakBrowserAsync(textToSend, s);
+      return copy;
     }
 
-    function parseDraftsFromText(raw) {
-      const drafts = [];
-      const lines = raw.split(/[。\n]+/).map(s => s.trim()).filter(Boolean);
-      const subKeywords = ["水につけ", "活力液", "穴", "支柱", "準備", "下処理"];
-      let currentParent = null;
+    function buildTaskCard(task, isChild) {
+      const el = document.createElement('div');
+      el.className = (isChild ? 'child-card' : 'task-card') + (task.done ? ' done' : '');
+      el.draggable = true;
+      el.dataset.id = task.id;
 
-      for (const line of lines) {
-        if (line.includes("教訓") || line.includes("マニュアル")) {
-          drafts.push({ type: "教訓", category: "マニュアル連携", location: "マニュアル", dueDate: todayOffset(0), title: line, subtasks: [] });
-        } else if (line.includes("買") || line.includes("カインズ") || line.includes("ホームセンター")) {
-          const loc = line.includes("カインズ") ? "カインズ" : "ホームセンター";
-          drafts.push({ type: "買い物", category: "ホームセンター", location: loc, dueDate: todayOffset(1), title: line, subtasks: [] });
-        } else if (currentParent && subKeywords.some(k => line.includes(k))) {
-          currentParent.subtasks.push({ id: "SUB-" + Math.random().toString(36).slice(2, 7), title: line, dueDate: currentParent.dueDate, done: false });
-        } else {
-          const due = line.includes("1週間") ? todayOffset(7) : todayOffset(2);
-          const item = { type: "アクション", category: "農業系", location: "畑", dueDate: due, title: line, subtasks: [] };
-          drafts.push(item);
-          currentParent = item;
-        }
-      }
-      return drafts;
-    }
+      el.addEventListener('dragstart', (e) => {
+        draggedId = task.id;
+        e.dataTransfer.effectAllowed = 'move';
+        e.stopPropagation();
+      });
+      el.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        el.classList.add('drag-over');
+      });
+      el.addEventListener('dragleave', () => {
+        el.classList.remove('drag-over');
+      });
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        el.classList.remove('drag-over');
+        if (!draggedId || draggedId === task.id) return;
+        const dragged = tasks.find((t) => t.id === draggedId);
+        if (!dragged) return;
+        // 子タスク化（親の上にドロップ）
+        dragged.parentId = isChild ? task.parentId : task.id;
+        saveLocalTasks();
+        draggedId = null;
+        renderAll();
+      });
 
-    function renderDrafts() {
-      const area = document.getElementById("draftArea");
-      if (!state.drafts.length) { area.innerHTML = ""; return; }
-      area.innerHTML = state.drafts.map((d, i) => `
-        <div class="draft-card">
-          <div><span class="badge">${d.type}</span><span class="badge">${d.location}</span><span class="badge date-badge">${d.dueDate}</span></div>
-          <div style="margin-top:6px;font-weight:600;">${escapeHtml(d.title)}</div>
-          ${d.subtasks.length ? `<ul style="margin:4px 0 0 18px;">${d.subtasks.map(s => `<li>${escapeHtml(s.title)}</li>`).join("")}</ul>` : ""}
-          <div class="row" style="margin-top:8px;">
-            <button class="primary small" onclick="registerDraft(${i})">この内容で登録</button>
-            <button class="small" onclick="removeDraft(${i})">破棄</button>
+      const kindBadgeClass = task.kind === 'buy' ? 'buy' : 'action';
+      const subText = task.kind === 'buy' ? (task.place || '未指定') : (task.subGenre || task.place || '一般');
+      const extraPlace = (task.kind === 'action' && task.place && task.place !== '未指定' && task.place !== subText)
+        ? `<span class="badge place">${escapeHtml(task.place)}</span>`
+        : '';
+
+      el.innerHTML = `
+        <div class="task-main">
+          <div class="task-left">
+            <span class="drag-handle" title="ドラッグして移動・親子化">≡</span>
+            <input type="checkbox" class="task-check" ${task.done ? 'checked' : ''} />
+            <div class="task-body">
+              <div class="task-title">${escapeHtml(task.title)}</div>
+              <div class="badges">
+                <span class="badge ${kindBadgeClass}">${escapeHtml(task.kindLabel || (task.kind === 'buy' ? '買うもの' : 'アクション'))}</span>
+                <span class="badge place">${escapeHtml(subText)}</span>
+                ${extraPlace}
+                <span class="badge date">${escapeHtml(task.due || '')}</span>
+                ${task.source === 'akari_db' ? '<span class="badge remote">akari_db</span>' : ''}
+              </div>
+            </div>
+          </div>
+          <div class="task-controls">
+            <button class="sm" data-delta="-7">-1週</button>
+            <button class="sm" data-delta="-1">-1日</button>
+            <button class="sm" data-delta="1">+1日</button>
+            <button class="sm" data-delta="7">+1週</button>
+            <button class="sm danger" data-del="1">削除</button>
           </div>
         </div>
-      `).join("");
-    }
+        ${isChild ? '' : '<div class="hint">≡で上下並び替え / カード本体へドロップで子タスク化</div>'}
+      `;
 
-    window.registerDraft = async function(index) {
-      const d = state.drafts[index];
-      if (!d) return;
-      if (d.type === "教訓" && state.settings.manualWebhookUrl) {
-        try {
-          await fetch(state.settings.manualWebhookUrl, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(d)
-          });
-        } catch {}
-      }
-      state.tasks.unshift({
-        id: "ACT-" + Date.now(),
-        type: d.type,
-        category: d.category,
-        location: d.location,
-        dueDate: d.dueDate,
-        title: d.title,
-        done: false,
-        subtasks: d.subtasks
-      });
-      state.drafts.splice(index, 1);
-      saveTasks();
-      renderDrafts();
-      renderTasks();
-    };
-    window.removeDraft = function(index) { state.drafts.splice(index, 1); renderDrafts(); };
-
-    function reorderTasks(sourceId, targetId) {
-      const fromIdx = state.tasks.findIndex(t => t.id === sourceId);
-      const toIdx = state.tasks.findIndex(t => t.id === targetId);
-      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
-      const [moved] = state.tasks.splice(fromIdx, 1);
-      state.tasks.splice(toIdx, 0, moved);
-      state.sortMode = "manual";
-      saveTasks();
-      renderTasks();
-    }
-
-    function moveTaskAsChild(sourceTaskId, targetTaskId) {
-      if (!sourceTaskId || !targetTaskId || sourceTaskId === targetTaskId) return;
-      const srcIdx = state.tasks.findIndex(t => t.id === sourceTaskId);
-      const target = state.tasks.find(t => t.id === targetTaskId);
-      if (srcIdx === -1 || !target) return;
-      const src = state.tasks[srcIdx];
-      target.subtasks = target.subtasks || [];
-      target.subtasks.push({ id: "SUB-" + Date.now(), title: src.title, dueDate: src.dueDate || target.dueDate, done: src.done });
-      if (Array.isArray(src.subtasks)) src.subtasks.forEach(st => target.subtasks.push(st));
-      state.tasks.splice(srcIdx, 1);
-      saveTasks();
-      renderTasks();
-    }
-
-    function moveSubtaskToParent(fromTaskId, subId, toTaskId) {
-      if (!fromTaskId || !subId || !toTaskId || fromTaskId === toTaskId) return;
-      const from = state.tasks.find(t => t.id === fromTaskId);
-      const to = state.tasks.find(t => t.id === toTaskId);
-      if (!from || !to) return;
-      const sIdx = (from.subtasks || []).findIndex(s => s.id === subId);
-      if (sIdx === -1) return;
-      const [sub] = from.subtasks.splice(sIdx, 1);
-      to.subtasks = to.subtasks || [];
-      to.subtasks.push(sub);
-      saveTasks();
-      renderTasks();
-    }
-
-    window.detachSubtask = function(fromTaskId, subId) {
-      const from = state.tasks.find(t => t.id === fromTaskId);
-      if (!from) return;
-      const sIdx = (from.subtasks || []).findIndex(s => s.id === subId);
-      if (sIdx === -1) return;
-      const [sub] = from.subtasks.splice(sIdx, 1);
-      state.tasks.unshift({
-        id: "ACT-" + Date.now(),
-        type: from.type || "アクション",
-        category: from.category || "",
-        location: from.location || "",
-        dueDate: sub.dueDate || from.dueDate || todayIso(),
-        title: sub.title,
-        done: Boolean(sub.done),
-        subtasks: []
-      });
-      saveTasks();
-      renderTasks();
-    };
-
-    function bindDragEvents() {
-      const detachZone = document.getElementById("detachZone");
-      detachZone.ondragover = e => {
-        if (dragPayload && dragPayload.kind === "subtask") {
-          e.preventDefault();
-          detachZone.classList.add("drag-over");
-        }
+      el.querySelector('.task-check').onchange = (e) => {
+        task.done = e.target.checked;
+        saveLocalTasks();
+        renderAll();
       };
-      detachZone.ondragleave = () => detachZone.classList.remove("drag-over");
-      detachZone.ondrop = e => {
-        e.preventDefault();
-        detachZone.classList.remove("drag-over");
-        if (dragPayload && dragPayload.kind === "subtask") {
-          window.detachSubtask(dragPayload.taskId, dragPayload.subId);
-        }
-        dragPayload = null;
+      el.querySelectorAll('[data-delta]').forEach((btn) => {
+        btn.onclick = () => {
+          const delta = Number(btn.dataset.delta);
+          task.due = addDays(task.due, delta);
+          saveLocalTasks();
+          renderAll();
+        };
+      });
+      el.querySelector('[data-del]').onclick = () => {
+        if (!confirm(`「${task.title}」を削除しますか？`)) return;
+        tasks = tasks.filter((t) => t.id !== task.id && t.parentId !== task.id);
+        saveLocalTasks();
+        renderAll();
       };
 
-      document.querySelectorAll(".drag-handle[data-task-id]").forEach(h => {
-        h.ondragstart = e => {
-          e.stopPropagation();
-          dragPayload = { kind: "reorder", taskId: h.dataset.taskId };
-          e.dataTransfer.effectAllowed = "move";
-        };
-        h.ondragend = () => {
-          dragPayload = null;
-          document.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over"));
-        };
-      });
-
-      document.querySelectorAll(".task-item[data-task-id]").forEach(el => {
-        const taskId = el.dataset.taskId;
-        el.ondragstart = e => {
-          if (dragPayload && dragPayload.kind === "reorder") return;
-          dragPayload = { kind: "task", taskId };
-          e.dataTransfer.effectAllowed = "move";
-        };
-        el.ondragend = () => {
-          dragPayload = null;
-          document.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over"));
-        };
-        el.ondragover = e => {
-          if (!dragPayload) return;
-          if (dragPayload.taskId !== taskId) {
-            e.preventDefault();
-            el.classList.add("drag-over");
-          }
-        };
-        el.ondragleave = () => el.classList.remove("drag-over");
-        el.ondrop = e => {
-          e.preventDefault();
-          el.classList.remove("drag-over");
-          if (!dragPayload) return;
-          if (dragPayload.kind === "reorder") {
-            reorderTasks(dragPayload.taskId, taskId);
-          } else if (dragPayload.kind === "task") {
-            moveTaskAsChild(dragPayload.taskId, taskId);
-          } else if (dragPayload.kind === "subtask") {
-            moveSubtaskToParent(dragPayload.taskId, dragPayload.subId, taskId);
-          }
-          dragPayload = null;
-        };
-      });
-
-      document.querySelectorAll(".subtask-row[data-sub-id]").forEach(el => {
-        el.ondragstart = e => {
-          e.stopPropagation();
-          dragPayload = { kind: "subtask", taskId: el.dataset.parentId, subId: el.dataset.subId };
-          e.dataTransfer.effectAllowed = "move";
-        };
-        el.ondragend = () => {
-          dragPayload = null;
-          document.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over"));
-        };
-      });
+      return el;
     }
 
     function renderTasks() {
-      document.getElementById("sortManualBtn").classList.toggle("active", state.sortMode === "manual");
-      document.getElementById("sortDateBtn").classList.toggle("active", state.sortMode === "date");
+      const openCount = tasks.filter((t) => !t.done).length;
+      countText.textContent = `未完了 ${openCount} / 全${tasks.length}件`;
 
-      const locations = ["すべて", ...new Set(state.tasks.map(t => t.location).filter(Boolean))];
-      document.getElementById("locationTabs").innerHTML = locations.map(loc =>
-        `<button class="small ${state.activeLocation === loc ? "active" : ""}" onclick="setLocation('${escapeAttr(loc)}')">${escapeHtml(loc)}</button>`
-      ).join("");
+      sortManualBtn.className = 'sm' + (sortMode === 'manual' ? ' dark' : '');
+      sortDateBtn.className = 'sm' + (sortMode === 'date' ? ' dark' : '');
 
-      let list = state.tasks.filter(t => state.activeLocation === "すべて" || t.location === state.activeLocation);
-      if (state.sortMode === "date") {
-        list = [...list].sort((a, b) => getTaskDateInfo(a).min.localeCompare(getTaskDateInfo(b).min));
+      const filtered = tasks.filter(matchesFilter);
+      const filteredIds = new Set(filtered.map((t) => t.id));
+      const parents = sortTasks(filtered.filter((t) => !t.parentId || !filteredIds.has(t.parentId)));
+
+      taskList.innerHTML = '';
+      if (parents.length === 0) {
+        taskList.innerHTML = '<div class="muted" style="padding:14px; text-align:center;">該当するタスクはありません。</div>';
+        return;
       }
 
-      const pendingCount = state.tasks.filter(t => !t.done).length;
-      document.getElementById("progressSummary").textContent = `未完了 ${pendingCount} / 全${state.tasks.length}件`;
-
-      document.getElementById("taskList").innerHTML = list.length ? list.map(t => {
-        const dateInfo = getTaskDateInfo(t);
-        return `
-        <div class="task-item" draggable="true" data-task-id="${t.id}">
-          <div class="task-head">
-            <div class="task-main">
-              <span class="drag-handle" draggable="true" data-task-id="${t.id}" title="上下ドラッグで順番入替">≡</span>
-              <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask('${t.id}')" />
-              <div>
-                <div class="${t.done ? "done" : ""}" style="font-weight:600;">${escapeHtml(t.title)}</div>
-                <div style="margin-top:4px;">
-                  <span class="badge">${escapeHtml(t.type)}</span>
-                  <span class="badge">${escapeHtml(t.location || "-")}</span>
-                  <span class="badge date-badge">${escapeHtml(dateInfo.label)}</span>
-                </div>
-                <div class="drag-hint">≡で上下並び替え / カード本体へドロップで子タスク化</div>
-              </div>
-            </div>
-            <div class="row">
-              <button class="small" onclick="shiftTaskDate('${t.id}', -7)">-1週</button>
-              <button class="small" onclick="shiftTaskDate('${t.id}', -1)">-1日</button>
-              <button class="small" onclick="shiftTaskDate('${t.id}', 1)">+1日</button>
-              <button class="small" onclick="shiftTaskDate('${t.id}', 7)">+1週</button>
-              <button class="small" onclick="deleteTask('${t.id}')">削除</button>
-            </div>
-          </div>
-          ${t.subtasks && t.subtasks.length ? `
-            <div class="subtasks">
-              ${t.subtasks.map(s => `
-                <div class="subtask-row" draggable="true" data-parent-id="${t.id}" data-sub-id="${s.id}">
-                  <label class="subtask">
-                    <input type="checkbox" ${s.done ? "checked" : ""} onchange="toggleSubtask('${t.id}', '${s.id}')" />
-                    <span class="${s.done ? "done" : ""}">${escapeHtml(s.title)}${s.dueDate ? ` <span class="muted">(${escapeHtml(s.dueDate)})</span>` : ""}</span>
-                  </label>
-                  <button class="small" onclick="detachSubtask('${t.id}', '${s.id}')">解除</button>
-                </div>
-              `).join("")}
-            </div>
-          ` : ""}
-        </div>`;
-      }).join("") : `<p class="muted">該当するアクションはありません。</p>`;
-
-      bindDragEvents();
-      document.getElementById("briefingText").textContent = buildDisplayBriefing();
+      parents.forEach((p) => {
+        const card = buildTaskCard(p, false);
+        const children = sortTasks(tasks.filter((t) => t.parentId === p.id));
+        if (children.length > 0) {
+          const wrap = document.createElement('div');
+          wrap.className = 'children-wrap';
+          children.forEach((c) => wrap.appendChild(buildTaskCard(c, true)));
+          card.appendChild(wrap);
+        }
+        taskList.appendChild(card);
+      });
     }
 
-    window.setLocation = loc => { state.activeLocation = loc; renderTasks(); };
-    window.toggleTask = id => {
-      const t = state.tasks.find(x => x.id === id);
-      if (!t) return;
-      t.done = !t.done;
-      saveTasks();
-      renderTasks();
-    };
-    window.toggleSubtask = (taskId, subId) => {
-      const t = state.tasks.find(x => x.id === taskId);
-      const s = t?.subtasks?.find(x => x.id === subId);
-      if (!s) return;
-      s.done = !s.done;
-      if (t.subtasks.every(x => x.done) && confirm("子タスクがすべて完了しました。親タスクも完了にしますか？")) {
-        t.done = true;
+    function renderBriefing() {
+      const upcoming = sortTasks(tasks.filter((t) => !t.done)).slice(0, 2);
+      if (upcoming.length === 0) {
+        briefingBox.textContent = 'おはようございます。現在、未完了の予定・買い物は登録されていません。';
+        return;
       }
-      saveTasks();
-      renderTasks();
-    };
-    window.shiftTaskDate = (id, days) => {
-      const t = state.tasks.find(x => x.id === id);
-      if (!t) return;
-      const base = new Date(t.dueDate || todayIso());
-      base.setDate(base.getDate() + days);
-      const next = base.toISOString().slice(0, 10);
-      const today = todayIso();
-      t.dueDate = next < today ? today : next;
-      saveTasks();
-      renderTasks();
-    };
-    window.deleteTask = id => {
-      state.tasks = state.tasks.filter(x => x.id !== id);
-      saveTasks();
-      renderTasks();
-    };
-
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
-    function escapeAttr(s) { return String(s).replace(/'/g, "\\'"); }
-
-    function populateBrowserVoices() {
-      if (!("speechSynthesis" in window)) return;
-      const sel = document.getElementById("browserVoice");
-      const voices = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith("ja"));
-      sel.innerHTML = `<option value="">自動選択</option>` + voices.map(v =>
-        `<option value="${escapeHtml(v.name)}" ${v.name === state.settings.browserVoiceName ? "selected" : ""}>${escapeHtml(v.name)}</option>`
-      ).join("");
+      const first = upcoming[0];
+      const msg = `${first.due} 頃に「${first.title}」（${first.kind === 'buy' ? '買うもの / ' + first.place : 'アクション / ' + first.subGenre}）があります。準備も確認しておきましょう。`;
+      briefingBox.textContent = `おはようございます。今日の予定をお知らせしますね。${msg}`;
     }
 
-    document.getElementById("sortManualBtn").onclick = () => { state.sortMode = "manual"; renderTasks(); };
-    document.getElementById("sortDateBtn").onclick = () => { state.sortMode = "date"; renderTasks(); };
-    document.getElementById("playBriefingBtn").onclick = () => speakAkari(buildBriefingBody());
-    document.getElementById("refreshBriefingBtn").onclick = () => {
-      document.getElementById("briefingText").textContent = buildDisplayBriefing();
+    function renderAll() {
+      renderFilters();
+      renderTasks();
+      renderBriefing();
+    }
+
+    // 親子解除ドロップゾーン
+    unparentZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      unparentZone.classList.add('drag-over');
+    });
+    unparentZone.addEventListener('dragleave', () => {
+      unparentZone.classList.remove('drag-over');
+    });
+    unparentZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      unparentZone.classList.remove('drag-over');
+      if (!draggedId) return;
+      const t = tasks.find((x) => x.id === draggedId);
+      if (t) {
+        t.parentId = null;
+        saveLocalTasks();
+        renderAll();
+      }
+      draggedId = null;
+    });
+
+    // ローカル追加（簡易判定：買/購入/ホームセンター/カインズ等が含まれれば「買うもの」）
+    document.getElementById('addLocalBtn').onclick = () => {
+      const text = inboxInput.value.trim();
+      if (!text) return;
+      const isBuy = /買う|購入|買い物|カインズ|ホームセンター|コメリ|ＪＡ|JA/.test(text);
+      const placeMatch = text.match(/(カインズ|コメリ|ホームセンター|畑|水田|ハウス|牧場)/);
+      tasks.push({
+        id: 'local_' + Date.now(),
+        parentId: null,
+        order: tasks.length,
+        done: false,
+        source: 'local',
+        kind: isBuy ? 'buy' : 'action',
+        kindLabel: isBuy ? '買うもの' : 'アクション',
+        genre: isBuy ? 'やること' : '農業',
+        subGenre: isBuy ? '買い物' : '作業・設置',
+        place: placeMatch ? placeMatch[1] : '未指定',
+        title: text,
+        due: todayIso(),
+        rawMemo: text
+      });
+      inboxInput.value = '';
+      saveLocalTasks();
+      renderAll();
     };
-    document.getElementById("sampleBtn").onclick = () => {
-      document.getElementById("rawInput").value =
-        "そろそろカインズでトマトの鉢を買わなきゃ。1週間後にトマトを植える。その前に苗をしっかり水につける。活力液につける。マルチに穴を開ける。支柱を立てる。教訓：支柱は斜めに差した方が強風に強かった。";
+
+    document.getElementById('sampleBtn').onclick = () => {
+      inboxInput.value = 'カインズでマルチを2本買う';
     };
-    document.getElementById("parseBtn").onclick = () => {
-      const raw = document.getElementById("rawInput").value.trim();
-      if (!raw) return;
-      state.drafts = parseDraftsFromText(raw);
-      renderDrafts();
-    };
-    document.getElementById("voiceInputBtn").onclick = () => {
+
+    document.getElementById('micBtn').onclick = () => {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { alert("このブラウザは音声入力に未対応です。"); return; }
+      if (!SR) {
+        alert('このブラウザは音声入力に対応していません。');
+        return;
+      }
       const rec = new SR();
-      rec.lang = "ja-JP";
-      rec.onresult = e => {
-        const txt = Array.from(e.results).map(r => r[0].transcript).join("");
-        document.getElementById("rawInput").value += (document.getElementById("rawInput").value ? " " : "") + txt;
+      rec.lang = 'ja-JP';
+      rec.onresult = (e) => {
+        inboxInput.value = (inboxInput.value ? inboxInput.value + ' ' : '') + e.results[0][0].transcript;
       };
       rec.start();
     };
 
-    const modal = document.getElementById("settingsModal");
-    document.getElementById("openSettingsBtn").onclick = () => {
-      const s = state.settings;
-      document.getElementById("callName").value = s.callName || "";
-      document.getElementById("nameMode").value = s.nameMode || "local_split";
-      document.getElementById("ttsEngine").value = s.engine;
-      document.getElementById("geminiApiKey").value = s.geminiApiKey;
-      document.getElementById("ttsModel").value = s.model;
-      document.getElementById("ttsVoice").value = s.voice;
-      document.getElementById("ttsStyle").value = s.style;
-      document.getElementById("ttsRate").value = s.rate;
-      document.getElementById("ttsPitch").value = s.pitch;
-      document.getElementById("manualWebhookUrl").value = s.manualWebhookUrl;
-      populateBrowserVoices();
-      modal.classList.add("open");
-    };
-    document.getElementById("closeSettingsBtn").onclick = () => modal.classList.remove("open");
-    document.getElementById("saveSettingsBtn").onclick = () => {
-      state.settings = {
-        callName: document.getElementById("callName").value.trim(),
-        nameMode: document.getElementById("nameMode").value,
-        engine: document.getElementById("ttsEngine").value,
-        geminiApiKey: document.getElementById("geminiApiKey").value.trim(),
-        model: document.getElementById("ttsModel").value,
-        voice: document.getElementById("ttsVoice").value.trim() || "Kore",
-        style: document.getElementById("ttsStyle").value.trim() || DEFAULT_SETTINGS.style,
-        browserVoiceName: document.getElementById("browserVoice").value,
-        rate: Number(document.getElementById("ttsRate").value),
-        pitch: Number(document.getElementById("ttsPitch").value),
-        manualWebhookUrl: document.getElementById("manualWebhookUrl").value.trim()
-      };
-      saveSettings();
-      renderTasks();
-      modal.classList.remove("open");
-    };
-    document.getElementById("testTtsBtn").onclick = () => {
-      document.getElementById("saveSettingsBtn").click();
-      speakAkari("おはようございます。あかりです。カインズでトマトの鉢を買っておくと安心ですよ。");
+    document.getElementById('speakBtn').onclick = () => {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(briefingBox.textContent);
+      u.lang = 'ja-JP';
+      window.speechSynthesis.speak(u);
     };
 
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = populateBrowserVoices;
-    }
+    document.getElementById('refreshBriefBtn').onclick = renderBriefing;
+    document.getElementById('syncBtn').onclick = syncFromAkariDb;
 
-    loadState();
-    renderTasks();
+    sortManualBtn.onclick = () => { sortMode = 'manual'; renderAll(); };
+    sortDateBtn.onclick = () => { sortMode = 'date'; renderAll(); };
+
+    document.getElementById('settingsBtn').onclick = () => {
+      gasUrlInput.value = getGasUrl();
+      settingsModal.classList.add('open');
+    };
+    document.getElementById('closeSettingsBtn').onclick = () => {
+      settingsModal.classList.remove('open');
+    };
+    document.getElementById('saveSettingsBtn').onclick = () => {
+      localStorage.setItem(STORAGE_GAS_URL_KEY, gasUrlInput.value.trim());
+      settingsModal.classList.remove('open');
+      syncFromAkariDb();
+    };
+
+    loadLocalTasks();
+    renderAll();
+    syncFromAkariDb();
   </script>
 </body>
 </html>
