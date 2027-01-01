@@ -111,6 +111,7 @@
       transition: background 0.15s, border-color 0.15s;
     }
     button:hover { background: #f2f5f3; }
+    button:disabled { opacity: 0.6; cursor: wait; }
     button.primary {
       background: var(--accent);
       border-color: var(--accent);
@@ -275,6 +276,7 @@
     .badges {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 6px;
       margin-top: 5px;
     }
@@ -286,9 +288,29 @@
     }
     .badge.action { background: var(--action-bg); color: var(--action-ink); }
     .badge.buy { background: var(--buy-bg); color: var(--buy-ink); }
-    .badge.place { background: var(--place-bg); color: var(--place-ink); }
+    .badge.place {
+      background: var(--place-bg);
+      color: var(--place-ink);
+      border: 1px dashed #b9c3bd;
+      cursor: pointer;
+    }
+    .badge.place:hover {
+      background: #e6ece8;
+      border-color: var(--accent);
+    }
     .badge.date { background: var(--date-bg); color: var(--date-ink); }
     .badge.remote { background: #e8f7ee; color: #15753d; }
+
+    .inline-edit-input {
+      font: inherit;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1.5px solid var(--accent);
+      outline: none;
+      width: 140px;
+      background: #fff;
+    }
 
     .task-controls {
       display: flex;
@@ -371,7 +393,8 @@
       <div id="briefingBox" class="briefing-box"></div>
       <div class="row">
         <button id="speakBtn" class="primary">おはよう（音声再生）</button>
-        <button id="refreshBriefBtn">ブリーフィング更新</button>
+        <button id="aiBriefBtn">✨ AIで今日のひと言を作る</button>
+        <button id="refreshBriefBtn">簡易更新</button>
         <span id="syncStatus" class="muted"></span>
       </div>
     </section>
@@ -383,8 +406,10 @@
       <div class="row">
         <button id="micBtn">音声入力</button>
         <button id="sampleBtn">サンプル音声を入れる</button>
-        <button id="addLocalBtn" class="primary">ローカルで追加（枠消費0）</button>
+        <button id="aiSortBtn" class="primary">✨ AIで整理する（GAS）</button>
+        <button id="addLocalBtn">ローカルで追加（枠消費0）</button>
       </div>
+      <div id="inboxStatus" class="muted" style="margin-top:6px;"></div>
     </section>
 
     <!-- アクション・買うもの一覧 -->
@@ -423,6 +448,10 @@
     <div class="modal">
       <h2>設定（akari_db 連携）</h2>
       <div class="field">
+        <label for="userNameInput">呼び名（AIには送信せず、画面と音声の先頭にだけ使います）</label>
+        <input id="userNameInput" type="text" placeholder="ますみつ" />
+      </div>
+      <div class="field">
         <label for="gasUrlInput">GAS ウェブアプリURL（akaribox の index.html 413行目と同じ）</label>
         <input id="gasUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
@@ -435,19 +464,26 @@
 
   <script>
     // ★ akaribox の index.html（413行目）と同じ最新URLをここに貼ると、最初から自動同期されます
-    const DEFAULT_GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwDyufYSRmlG8k2Rmo2pas5qUAsb1ADahg4tgvGwfRakNxLDrVH6yuJ7KlVK6QbPbevFg/exec';
+    const DEFAULT_GAS_WEB_APP_URL = '';
+    const DEFAULT_USER_NAME = 'ますみつ';
     const STORAGE_TASKS_KEY = 'akari_concierge_tasks_v2';
     const STORAGE_GAS_URL_KEY = 'akari_concierge_gas_url_v1';
+    const STORAGE_USER_NAME_KEY = 'akari_concierge_user_name_v1';
+    const STORAGE_BRIEF_CACHE_KEY = 'akari_concierge_brief_cache_v1';
 
     let tasks = [];
     let sortMode = 'manual';      // 'manual' | 'date'
     let selectedKind = 'all';     // 'all' | 'action' | 'buy'
     let selectedSub = 'all';      // カテゴリ or 場所
     let draggedId = null;
+    let editingSubTaskId = null;
 
     const briefingBox = document.getElementById('briefingBox');
     const syncStatus = document.getElementById('syncStatus');
     const inboxInput = document.getElementById('inboxInput');
+    const inboxStatus = document.getElementById('inboxStatus');
+    const aiSortBtn = document.getElementById('aiSortBtn');
+    const aiBriefBtn = document.getElementById('aiBriefBtn');
     const taskList = document.getElementById('taskList');
     const kindFilterRow = document.getElementById('kindFilterRow');
     const subFilterRow = document.getElementById('subFilterRow');
@@ -458,9 +494,14 @@
     const sortDateBtn = document.getElementById('sortDateBtn');
     const settingsModal = document.getElementById('settingsModal');
     const gasUrlInput = document.getElementById('gasUrlInput');
+    const userNameInput = document.getElementById('userNameInput');
 
     function getGasUrl() {
       return (localStorage.getItem(STORAGE_GAS_URL_KEY) || DEFAULT_GAS_WEB_APP_URL || '').trim();
+    }
+
+    function getUserName() {
+      return (localStorage.getItem(STORAGE_USER_NAME_KEY) || DEFAULT_USER_NAME).trim();
     }
 
     function todayIso() {
@@ -527,7 +568,7 @@
         let added = 0;
 
         data.items.forEach((it) => {
-          if (existingById.has(it.id)) return;
+          if (existingById.has(it.id)) return; // 手動編集済みタスクは上書きしない
           tasks.push({
             id: it.id,
             parentId: null,
@@ -553,6 +594,131 @@
         renderAll();
       } catch (err) {
         syncStatus.textContent = '同期エラー: ' + err.message;
+      }
+    }
+
+    // GAS の Gemini AI を使って振り分け追加
+    async function runAiFormatAndAdd() {
+      const text = inboxInput.value.trim();
+      if (!text) return;
+      const url = getGasUrl();
+      if (!url) {
+        inboxStatus.textContent = '右上の「設定」から GAS ウェブアプリURL を設定してください。';
+        return;
+      }
+
+      aiSortBtn.disabled = true;
+      inboxStatus.textContent = 'AIで振り分け中...';
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            mode: 'format',
+            memo: text,
+            images: [],
+            comment: '',
+            previousItems: []
+          })
+        });
+        const data = await res.json();
+        if (!data || !data.ok || !Array.isArray(data.items)) {
+          throw new Error(data?.error || 'AI整形に失敗しました');
+        }
+
+        let added = 0;
+        data.items.forEach((it) => {
+          if (it.type === 'lesson' || it.type === 'money') return;
+          const isBuy = it.type === 'buy';
+          tasks.push({
+            id: 'ai_' + Date.now() + '_' + added,
+            parentId: null,
+            order: tasks.length,
+            done: false,
+            source: 'ai',
+            kind: isBuy ? 'buy' : 'action',
+            kindLabel: isBuy ? '買うもの' : 'アクション',
+            genre: it.genre || 'その他',
+            subGenre: it.sub_genre || '一般',
+            place: it.meta || '未指定',
+            title: it.title || text,
+            due: todayIso(),
+            rawMemo: text
+          });
+          added++;
+        });
+
+        inboxInput.value = '';
+        saveLocalTasks();
+        inboxStatus.textContent = added > 0
+          ? `AI振り分けで ${added}件 追加しました。`
+          : 'アクション／買うものに該当する項目が見つかりませんでした。';
+        renderAll();
+      } catch (err) {
+        inboxStatus.textContent = 'AI整理エラー: ' + err.message;
+      } finally {
+        aiSortBtn.disabled = false;
+      }
+    }
+
+    // 名前を先頭に付けたうえでブリーフィングを表示（AI文があればそれを優先）
+    function renderBriefing() {
+      const name = getUserName();
+      const prefix = name ? `${name}さん、おはようございます。` : 'おはようございます。';
+
+      try {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_BRIEF_CACHE_KEY) || 'null');
+        if (cached && cached.date === todayIso() && cached.text) {
+          briefingBox.textContent = `${prefix}${cached.text}`;
+          return;
+        }
+      } catch (e) {}
+
+      const openTasks = sortTasks(tasks.filter((t) => !t.done));
+      if (openTasks.length === 0) {
+        briefingBox.textContent = `${prefix}今日は少し余裕がありますので、気になっていた先の予定を少し前倒しでやっちゃいましょうか。`;
+        return;
+      }
+      const first = openTasks[0];
+      const countMsg = openTasks.length >= 4
+        ? `今日は未完了が${openTasks.length}件あって少し盛りだくさんですが、一つずつ頑張ってやっていきましょう。`
+        : `今日は比較的余裕がありますので、先の予定も少し進めておきましょうか。`;
+      briefingBox.textContent = `${prefix}${first.due}頃に「${first.title}」が入っていますね。${countMsg}`;
+    }
+
+    // GAS の Gemini で今日のひと言を生成してキャッシュ保存
+    async function generateAiBriefing() {
+      const url = getGasUrl();
+      if (!url) {
+        syncStatus.textContent = '※右上の「設定」に GAS URL を入れてください';
+        return;
+      }
+      const openTasks = sortTasks(tasks.filter((t) => !t.done));
+      const summary = openTasks.slice(0, 10).map((t) =>
+        `- [${t.kind === 'buy' ? '買うもの' : 'アクション'}] ${t.title}（場所/分類: ${t.kind === 'buy' ? t.place : t.subGenre} / 期限: ${t.due}）`
+      ).join('\n');
+
+      aiBriefBtn.disabled = true;
+      syncStatus.textContent = 'AIで今日のひと言を作成中...';
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ mode: 'briefing', tasksSummary: summary })
+        });
+        const data = await res.json();
+        if (!data || !data.ok || !data.text) throw new Error(data?.error || '生成に失敗しました');
+
+        localStorage.setItem(STORAGE_BRIEF_CACHE_KEY, JSON.stringify({
+          date: todayIso(),
+          text: data.text
+        }));
+        renderBriefing();
+        syncStatus.textContent = 'AIブリーフィングを作成しました';
+      } catch (err) {
+        syncStatus.textContent = 'AIブリーフィング作成エラー: ' + err.message;
+      } finally {
+        aiBriefBtn.disabled = false;
       }
     }
 
@@ -623,6 +789,20 @@
       return copy;
     }
 
+    function commitInlineEdit(task, newValue) {
+      const trimmed = newValue.trim();
+      const val = trimmed || '未指定';
+      if (task.kind === 'buy') {
+        task.place = val;
+      } else {
+        task.subGenre = val;
+        task.place = val;
+      }
+      editingSubTaskId = null;
+      saveLocalTasks();
+      renderAll();
+    }
+
     function buildTaskCard(task, isChild) {
       const el = document.createElement('div');
       el.className = (isChild ? 'child-card' : 'task-card') + (task.done ? ' done' : '');
@@ -648,7 +828,6 @@
         if (!draggedId || draggedId === task.id) return;
         const dragged = tasks.find((t) => t.id === draggedId);
         if (!dragged) return;
-        // 子タスク化（親の上にドロップ）
         dragged.parentId = isChild ? task.parentId : task.id;
         saveLocalTasks();
         draggedId = null;
@@ -657,9 +836,10 @@
 
       const kindBadgeClass = task.kind === 'buy' ? 'buy' : 'action';
       const subText = task.kind === 'buy' ? (task.place || '未指定') : (task.subGenre || task.place || '一般');
-      const extraPlace = (task.kind === 'action' && task.place && task.place !== '未指定' && task.place !== subText)
-        ? `<span class="badge place">${escapeHtml(task.place)}</span>`
-        : '';
+
+      const placeBadgeHtml = editingSubTaskId === task.id
+        ? `<input type="text" class="inline-edit-input" data-edit-input="1" value="${escapeHtml(subText === '未指定' ? '' : subText)}" placeholder="例: 江南 / カインズ" />`
+        : `<span class="badge place" data-edit-trigger="1" title="クリックして場所・カテゴリを変更">${escapeHtml(subText)}</span>`;
 
       el.innerHTML = `
         <div class="task-main">
@@ -670,8 +850,7 @@
               <div class="task-title">${escapeHtml(task.title)}</div>
               <div class="badges">
                 <span class="badge ${kindBadgeClass}">${escapeHtml(task.kindLabel || (task.kind === 'buy' ? '買うもの' : 'アクション'))}</span>
-                <span class="badge place">${escapeHtml(subText)}</span>
-                ${extraPlace}
+                ${placeBadgeHtml}
                 <span class="badge date">${escapeHtml(task.due || '')}</span>
                 ${task.source === 'akari_db' ? '<span class="badge remote">akari_db</span>' : ''}
               </div>
@@ -685,8 +864,33 @@
             <button class="sm danger" data-del="1">削除</button>
           </div>
         </div>
-        ${isChild ? '' : '<div class="hint">≡で上下並び替え / カード本体へドロップで子タスク化</div>'}
+        ${isChild ? '' : '<div class="hint">≡で上下並び替え / カード本体へドロップで子タスク化 / 場所バッジをクリックで編集</div>'}
       `;
+
+      const editTrigger = el.querySelector('[data-edit-trigger]');
+      if (editTrigger) {
+        editTrigger.onclick = (e) => {
+          e.stopPropagation();
+          editingSubTaskId = task.id;
+          renderAll();
+        };
+      }
+
+      const editInput = el.querySelector('[data-edit-input]');
+      if (editInput) {
+        setTimeout(() => {
+          editInput.focus();
+          editInput.select();
+        }, 0);
+        editInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') commitInlineEdit(task, editInput.value);
+          if (e.key === 'Escape') {
+            editingSubTaskId = null;
+            renderAll();
+          }
+        });
+        editInput.addEventListener('blur', () => commitInlineEdit(task, editInput.value));
+      }
 
       el.querySelector('.task-check').onchange = (e) => {
         task.done = e.target.checked;
@@ -741,17 +945,6 @@
       });
     }
 
-    function renderBriefing() {
-      const upcoming = sortTasks(tasks.filter((t) => !t.done)).slice(0, 2);
-      if (upcoming.length === 0) {
-        briefingBox.textContent = 'おはようございます。現在、未完了の予定・買い物は登録されていません。';
-        return;
-      }
-      const first = upcoming[0];
-      const msg = `${first.due} 頃に「${first.title}」（${first.kind === 'buy' ? '買うもの / ' + first.place : 'アクション / ' + first.subGenre}）があります。準備も確認しておきましょう。`;
-      briefingBox.textContent = `おはようございます。今日の予定をお知らせしますね。${msg}`;
-    }
-
     function renderAll() {
       renderFilters();
       renderTasks();
@@ -779,12 +972,12 @@
       draggedId = null;
     });
 
-    // ローカル追加（簡易判定：買/購入/ホームセンター/カインズ等が含まれれば「買うもの」）
+    // ローカル追加
     document.getElementById('addLocalBtn').onclick = () => {
       const text = inboxInput.value.trim();
       if (!text) return;
       const isBuy = /買う|購入|買い物|カインズ|ホームセンター|コメリ|ＪＡ|JA/.test(text);
-      const placeMatch = text.match(/(カインズ|コメリ|ホームセンター|畑|水田|ハウス|牧場)/);
+      const placeMatch = text.match(/(カインズ|コメリ|ホームセンター|畑|水田|ハウス|牧場|江南)/);
       tasks.push({
         id: 'local_' + Date.now(),
         parentId: null,
@@ -805,6 +998,9 @@
       renderAll();
     };
 
+    aiSortBtn.onclick = runAiFormatAndAdd;
+    aiBriefBtn.onclick = generateAiBriefing;
+
     document.getElementById('sampleBtn').onclick = () => {
       inboxInput.value = 'カインズでマルチを2本買う';
     };
@@ -823,11 +1019,19 @@
       rec.start();
     };
 
+    // 日本語の高音質・女性系ボイスを優先選択して読み上げ
     document.getElementById('speakBtn').onclick = () => {
       if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(briefingBox.textContent);
       u.lang = 'ja-JP';
+      u.rate = 1.05;
+      u.pitch = 1.08;
+      const voices = window.speechSynthesis.getVoices();
+      const preferred =
+        voices.find((v) => v.lang.startsWith('ja') && /Nanami|Keita|Haruka|Ayumi|Kyoko|Google 日本語/.test(v.name)) ||
+        voices.find((v) => v.lang.startsWith('ja'));
+      if (preferred) u.voice = preferred;
       window.speechSynthesis.speak(u);
     };
 
@@ -839,6 +1043,7 @@
 
     document.getElementById('settingsBtn').onclick = () => {
       gasUrlInput.value = getGasUrl();
+      userNameInput.value = getUserName();
       settingsModal.classList.add('open');
     };
     document.getElementById('closeSettingsBtn').onclick = () => {
@@ -846,7 +1051,9 @@
     };
     document.getElementById('saveSettingsBtn').onclick = () => {
       localStorage.setItem(STORAGE_GAS_URL_KEY, gasUrlInput.value.trim());
+      localStorage.setItem(STORAGE_USER_NAME_KEY, userNameInput.value.trim());
       settingsModal.classList.remove('open');
+      renderBriefing();
       syncFromAkariDb();
     };
 
