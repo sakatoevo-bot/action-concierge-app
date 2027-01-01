@@ -391,13 +391,31 @@
     <!-- おはようブリーフィング -->
     <section class="card">
       <div id="briefingBox" class="briefing-box"></div>
-      <div class="row">
-        <button id="speakBtn" class="primary">おはよう（音声再生）</button>
-        <button id="aiBriefBtn">✨ AIで今日のひと言を作る</button>
-        <button id="refreshBriefBtn">簡易更新</button>
-        <span id="syncStatus" class="muted"></span>
-      </div>
-    </section>
+<div class="row" style="gap: 10px;">
+  <button id="micBtn" type="button">🎤 音声入力</button>
+  <button id="openCameraBtn" type="button">📷 カメラを起動</button>
+  <button id="pickPhotoBtn" type="button">🖼 写真を選ぶ</button>
+</div>
+
+<!-- 保存済み画像を選ぶ専用（capture属性なし） -->
+<input id="photoFileInput" type="file" accept="image/*" multiple hidden />
+
+<!-- カメラ撮影モーダル -->
+<div id="cameraModal" class="camera-modal" hidden>
+  <div class="camera-dialog">
+    <div class="camera-header">
+      <strong>カメラ撮影</strong>
+      <button id="closeCameraBtn" type="button">閉じる</button>
+    </div>
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <canvas id="cameraCanvas" hidden></canvas>
+    <div class="camera-actions">
+      <button id="switchCameraBtn" type="button">カメラ切替</button>
+      <button id="capturePhotoBtn" type="button" class="primary">● 撮影して追加</button>
+    </div>
+  </div>
+</div>
+      
 
     <!-- なんでもインボックス -->
     <section class="card">
